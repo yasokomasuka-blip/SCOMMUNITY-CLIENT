@@ -12,7 +12,9 @@ from typing import Callable
 import customtkinter as ctk
 from tkinter import filedialog
 
+from ..accounts import AccountStore
 from ..auth import AuthManager
+from ..backup import create_backup, restore_backup
 from ..config import APP_VERSION, Paths, default_home, load_settings, save_settings
 from ..installer import Installer
 from ..launcher import build_command, launch, redact
@@ -20,7 +22,15 @@ from ..metadata import load_manifest, load_version
 from ..mods import ModManager
 from ..updater import check_latest
 from . import theme
-from .pages import AboutPage, AccountPage, DashboardPage, ModsPage, SettingsPage, VersionsPage
+from .pages import (
+    AboutPage,
+    AccountPage,
+    DashboardPage,
+    DiagnosticsPage,
+    ModsPage,
+    SettingsPage,
+    VersionsPage,
+)
 
 NAV = [
     ("dashboard", "Genel Bakış"),
@@ -28,6 +38,7 @@ NAV = [
     ("mods", "Modlar"),
     ("account", "Hesap"),
     ("settings", "Ayarlar"),
+    ("diagnostics", "Tanılama"),
     ("about", "Hakkında"),
 ]
 
@@ -126,6 +137,7 @@ class App(ctk.CTk):
             "mods": ModsPage(main, self),
             "account": AccountPage(main, self),
             "settings": SettingsPage(main, self),
+            "diagnostics": DiagnosticsPage(main, self),
             "about": AboutPage(main, self),
         }
         for page in self.pages.values():
@@ -227,8 +239,48 @@ class App(ctk.CTk):
             self.log(f"Yeni sürüm mevcut: {tag} — {url}", "warning")
             self._post(lambda: self.toast(f"Yeni sürüm yayınlandı: {tag}", "info"))
 
+    def account_store(self) -> AccountStore:
+        return AccountStore(self.paths.root / "accounts.json")
+
     def auth(self) -> AuthManager:
-        return AuthManager(self.paths, self.settings.resolved_client_id())
+        return AuthManager(self.paths, self.settings.resolved_client_id(), self.account_store())
+
+    def switch_account(self, uuid: str) -> None:
+        profile = self.auth().use(uuid)
+        if profile:
+            self._profile = profile
+            self.log(f"Hesap değiştirildi: {profile.name}", "success")
+            self.toast(f"Aktif hesap: {profile.name}", "success")
+        else:
+            self.toast("Hesap bulunamadı.", "error")
+        for page in self.pages.values():
+            page.refresh()
+
+    def remove_account(self, uuid: str) -> None:
+        self.account_store().remove(uuid)
+        self.log("Hesap listeden kaldırıldı.", "warning")
+        for page in self.pages.values():
+            page.refresh()
+
+    def create_backup(self) -> None:
+        target = create_backup(self.paths)
+        self.log(f"Yedek oluşturuldu: {target.name}", "success")
+        self.toast("Yedek oluşturuldu.", "success")
+
+    def restore_backup(self) -> None:
+        source = filedialog.askopenfilename(
+            title="Yedek zip seç", filetypes=[("Zip dosyası", "*.zip")]
+        )
+        if not source:
+            return
+        try:
+            count = restore_backup(self.paths, source)
+            self.log(f"Yedek geri yüklendi ({count} dosya).", "success")
+            self.toast("Yedek geri yüklendi.", "success")
+        except Exception as exc:  # noqa: BLE001
+            self.toast(f"Yedek hatası: {exc}", "error")
+        for page in self.pages.values():
+            page.refresh()
 
     # ---------------- ortak işlemler ----------------
     def log(self, message: str, level: str = "info") -> None:

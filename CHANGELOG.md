@@ -2,6 +2,14 @@
 
 Tüm sürümler kademeli olarak yayınlanır. En yenisi en üstte.
 
+## [0.4.0] — 2026-12-14
+
+### Eklendi
+- **Çoklu hesap**: kayıtlı hesapları listeleme, aktif hesap değiştirme, hesap silme.
+- **Yedekleme**: ayarlar/oturum/hesaplar/mod listesi zip yedeği ve geri yükleme.
+- **Tanılama** sayfası: Java, platform, dizinler, kurulu sürümler, mod sayısı raporu.
+- `accounts.py`, `backup.py`, `diagnostics.py` modülleri.
+
 ## [0.3.0] — 2026-12-14
 
 ### Eklendi

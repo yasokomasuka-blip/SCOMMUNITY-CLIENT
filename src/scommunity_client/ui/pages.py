@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 import customtkinter as ctk
 
 from ..config import APP_VERSION, save_settings
+from ..diagnostics import collect as collect_diagnostics
 from ..installer import Installer
 from . import theme
 
@@ -397,6 +398,37 @@ class AccountPage(Page):
             font=theme.font(11), text_color=c["muted"], justify="left",
         ).pack(anchor="w", padx=30, pady=16)
 
+        ctk.CTkLabel(self, text="Kayıtlı Hesaplar", font=theme.font(14, "bold"),
+                     text_color=c["text"]).pack(anchor="w", padx=30, pady=(6, 8))
+        self.accounts_scroll = ctk.CTkScrollableFrame(self, corner_radius=12, fg_color=c["card"], height=180)
+        self.accounts_scroll.pack(fill="x", padx=30, pady=(0, 20))
+
+    def _populate_accounts(self) -> None:
+        for widget in self.accounts_scroll.winfo_children():
+            widget.destroy()
+        c = self.app.c
+        accounts = self.app.account_store().list()
+        if not accounts:
+            ctk.CTkLabel(self.accounts_scroll, text="Henüz kayıtlı hesap yok.",
+                         font=theme.font(11), text_color=c["muted"]).pack(pady=20)
+            return
+        for account in accounts:
+            row = ctk.CTkFrame(self.accounts_scroll, fg_color=c["card_alt"], corner_radius=8, height=42)
+            row.pack(fill="x", padx=4, pady=3)
+            row.pack_propagate(False)
+            ctk.CTkLabel(row, text=account["name"], font=theme.font(12, "bold"),
+                         text_color=c["text"]).pack(side="left", padx=12)
+            if account["active"]:
+                ctk.CTkLabel(row, text="AKTİF", font=theme.font(9, "bold"),
+                             text_color=c["success"]).pack(side="left", padx=6)
+            else:
+                ctk.CTkButton(row, text="Aktif Yap", width=84, height=26, fg_color=c["accent"],
+                              command=lambda uuid=account["uuid"]: self.app.switch_account(uuid)).pack(
+                    side="left", padx=6)
+            ctk.CTkButton(row, text="Sil", width=52, height=26, fg_color=c["danger"],
+                          command=lambda uuid=account["uuid"]: self.app.remove_account(uuid)).pack(
+                side="right", padx=10)
+
     def refresh(self) -> None:
         profile = self.app._profile or self.app.auth().profile
         client_id = self.app.settings.resolved_client_id()
@@ -410,6 +442,7 @@ class AccountPage(Page):
         for key, label in self.rows.items():
             label.configure(text=values[key])
         self.login_btn.configure(text="Yeniden Giriş Yap" if profile else "Microsoft ile Giriş Yap")
+        self._populate_accounts()
 
 
 class SettingsPage(Page):
@@ -464,6 +497,14 @@ class SettingsPage(Page):
         ctk.CTkButton(card, text="Veri klasörünü aç", fg_color=c["card_alt"],
                       command=lambda: self.app.open_folder(self.app.paths.root)).pack(anchor="w", pady=4)
 
+        ctk.CTkLabel(card, text="Yedekleme", font=theme.font(13, "bold"),
+                     text_color=c["text"]).pack(anchor="w", pady=(20, 6))
+        backup_row = ctk.CTkFrame(card, fg_color="transparent")
+        backup_row.pack(anchor="w")
+        ctk.CTkButton(backup_row, text="Yedek Oluştur", command=self.app.create_backup).pack(side="left")
+        ctk.CTkButton(backup_row, text="Yedeği Geri Yükle", fg_color=c["card_alt"],
+                      command=self.app.restore_backup).pack(side="left", padx=8)
+
     def _memory_changed(self, value: float) -> None:
         self.memory_label.configure(text=str(int(value)))
 
@@ -491,6 +532,31 @@ class SettingsPage(Page):
 
     def refresh(self) -> None:
         pass
+
+
+class DiagnosticsPage(Page):
+    def build(self) -> None:
+        c = self.app.c
+        self.heading("Tanılama", "Ortam ve kurulum durumu")
+        bar = ctk.CTkFrame(self, fg_color="transparent")
+        bar.pack(fill="x", padx=30, pady=(20, 8))
+        ctk.CTkButton(bar, text="Yenile", command=self.refresh).pack(side="left")
+        self.card = ctk.CTkScrollableFrame(self, corner_radius=14, fg_color=c["card"])
+        self.card.pack(fill="both", expand=True, padx=30, pady=(0, 22))
+
+    def refresh(self) -> None:
+        for widget in self.card.winfo_children():
+            widget.destroy()
+        c = self.app.c
+        rows = collect_diagnostics(self.app.paths, self.app.settings)
+        for index, (key, value) in enumerate(rows):
+            row = ctk.CTkFrame(self.card, fg_color=c["card_alt"], corner_radius=8, height=44)
+            row.pack(fill="x", padx=4, pady=3)
+            row.pack_propagate(False)
+            ctk.CTkLabel(row, text=key, font=theme.font(11, "bold"),
+                         text_color=c["muted"], width=150, anchor="w").pack(side="left", padx=12)
+            ctk.CTkLabel(row, text=value, font=theme.mono(11), text_color=c["text"],
+                         wraplength=620, justify="left").pack(side="left", fill="x", expand=True)
 
 
 class AboutPage(Page):

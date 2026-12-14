@@ -2,9 +2,15 @@
 
 Kendi yazılmış, modern arayüzlü bir **Minecraft Java Edition launcher**'ı. Oyunun kendisini veya Mojang kaynak kodunu içermez; resmi Mojang/Microsoft servislerinden sürüm meta verilerini indirir, gerekli dosyaları kurar ve oyunu Microsoft hesabınla başlatır.
 
-**Sürüm: 0.3.0** · [Değişim kaydı](CHANGELOG.md) · Kademeli olarak v1.0'a geliştirilecek.
+**Sürüm: 0.4.0** · [Değişim kaydı](CHANGELOG.md) · Kademeli olarak v1.0'a geliştirilecek.
 
 > Bu proje Mojang Studios veya Microsoft ile bağlantılı değildir. "Minecraft" ve ilgili markalar Mojang Studios'un mülkiyetindedir. Oynayabilmek için geçerli bir Minecraft Java Edition hesabına, Microsoft Client ID'sine ve Java kurulumuna ihtiyacın vardır.
+
+## 0.4.0'daki yenilikler
+
+- **Çoklu hesap** desteği: birden fazla Microsoft hesabı kaydetme, aktif hesap değiştirme.
+- **Yedekleme/geri yükleme**: ayarlar, oturumlar, hesaplar ve mod listesi zip olarak saklanır.
+- **Tanılama** sayfası: Java sürümü, platform, dizinler ve kurulum özeti.
 
 ## 0.3.0'daki yenilikler
 
@@ -66,7 +72,7 @@ python main.py login                    # Microsoft girişi
 python main.py install 1.21.4           # sürümü kur
 python main.py launch 1.21.4            # kur (gerekirse) ve başlat
 python main.py logout                   # oturumu sil
-python main.py --version                # 0.3.0
+python main.py --version                # 0.4.0
 ```
 
 Exe aynı komutları destekler: `bin\SCommunityClient.exe --version`.
@@ -91,6 +97,7 @@ tools/make_icon.py              simge üretici
 src/scommunity_client/
   config.py   http.py   rules.py   auth.py
   metadata.py   installer.py   launcher.py   cli.py   mods.py   updater.py
+  accounts.py   backup.py   diagnostics.py
   ui/
     app.py       ana pencere, gezinme, iş kuyruğu
     theme.py     renk paleti ve yazı tipleri
@@ -104,7 +111,7 @@ Kademeli ilerleme planı (bkz. [CHANGELOG.md](CHANGELOG.md)):
 
 - **0.2.0** — yeni arayüz, exe, temel altyapı ✅
 - **0.3.0** — mod yönetimi, sürüm kaldırma, güncelleme kontrolü ✅
-- **0.4.0** — çoklu hesap, oyun ayarları yedekleme, gelişmiş tanılama
+- **0.4.0** — çoklu hesap, ayar yedekleme, tanılama paneli ✅
 - **0.5.0** — yerelleştirme, erişilebilirlik, performans iyileştirmeleri
 - **1.0.0** — kararlı sürüm
 

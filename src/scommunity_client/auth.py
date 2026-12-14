@@ -9,10 +9,13 @@ import uuid
 import webbrowser
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Callable
+from typing import TYPE_CHECKING, Callable
 
 from .config import Paths
 from .http import HttpError, NetworkError, get_json, post_form, post_json
+
+if TYPE_CHECKING:
+    from .accounts import AccountStore
 
 DEVICE_CODE_URL = "https://login.microsoftonline.com/consumers/oauth2/v2.0/devicecode"
 TOKEN_URL = "https://login.microsoftonline.com/consumers/oauth2/v2.0/token"
@@ -72,14 +75,31 @@ class Session:
 
 
 class AuthManager:
-    def __init__(self, paths: Paths, client_id: str):
+    def __init__(self, paths: Paths, client_id: str, store: "AccountStore | None" = None):
         self.paths = paths
         self.client_id = client_id.strip()
+        self.store = store
         self._session = Session.load(paths.token_file)
 
     @property
     def profile(self) -> MinecraftProfile | None:
         return self._session.profile if self._session else None
+
+    @property
+    def refresh_token(self) -> str:
+        return self._session.refresh_token if self._session else ""
+
+    def use(self, uuid: str) -> MinecraftProfile | None:
+        """Kayıtlı hesaplardan birine geçer."""
+        if not self.store:
+            return None
+        session = self.store.get(uuid)
+        if session is None:
+            return None
+        self._session = session
+        session.save(self.paths.token_file)
+        self.store.set_active(uuid)
+        return session.profile
 
     def current(self) -> MinecraftProfile | None:
         if self.profile and self.profile.valid:
@@ -115,6 +135,8 @@ class AuthManager:
             profile=profile, refresh_token=token_data.get("refresh_token", "")
         )
         self._session.save(self.paths.token_file)
+        if self.store:
+            self.store.add(profile, self._session.refresh_token)
         return profile
 
     def _poll(self, device_code: str, interval: float, deadline: float) -> dict:
@@ -166,6 +188,8 @@ class AuthManager:
             refresh_token=token_data.get("refresh_token") or self._session.refresh_token,
         )
         self._session.save(self.paths.token_file)
+        if self.store:
+            self.store.add(profile, self._session.refresh_token)
         return profile
 
     def ensure_profile(self, on_code: _CODE_HINT | None = None) -> MinecraftProfile:
@@ -176,6 +200,8 @@ class AuthManager:
 
     def logout(self) -> None:
         self._session.clear(self.paths.token_file)
+        if self.store and self._session:
+            self.store.set_active("")
         self._session = None
 
     def _authenticate(self, msa_token: str) -> MinecraftProfile:
