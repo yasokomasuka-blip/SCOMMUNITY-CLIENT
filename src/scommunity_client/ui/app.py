@@ -33,6 +33,7 @@ from ..loaders import (
     neoforge_version,
     quilt_loaders,
 )
+from ..modrinth import download_modrinth, search_curseforge, search_modrinth
 from ..metadata import load_manifest, load_version
 from ..mods import ModManager
 from ..updater import check_latest
@@ -42,6 +43,7 @@ from .pages import (
     AccountPage,
     DashboardPage,
     DiagnosticsPage,
+    DiscoverPage,
     LoadersPage,
     ModsPage,
     SettingsPage,
@@ -60,6 +62,7 @@ NAV = [
     ("dashboard", "nav.dashboard"),
     ("versions", "nav.versions"),
     ("mods", "nav.mods"),
+    ("discover", "nav.discover"),
     ("account", "nav.account"),
     ("settings", "nav.settings"),
     ("diagnostics", "nav.diagnostics"),
@@ -122,7 +125,7 @@ class App(ctk.CTk):
         sidebar = ctk.CTkFrame(self, width=232, corner_radius=0, fg_color=self.c["sidebar"])
         sidebar.grid(row=0, column=0, sticky="nsw")
         sidebar.grid_propagate(False)
-        sidebar.grid_rowconfigure(10, weight=1)
+        sidebar.grid_rowconfigure(11, weight=1)
 
         brand = ctk.CTkFrame(sidebar, fg_color="transparent")
         brand.grid(row=0, column=0, sticky="ew", padx=20, pady=(26, 22))
@@ -167,7 +170,7 @@ class App(ctk.CTk):
             font=theme.font(10),
             text_color=self.c["muted"],
             justify="left",
-        ).grid(row=10, column=0, sticky="sw", padx=22, pady=(0, 22))
+        ).grid(row=11, column=0, sticky="sw", padx=22, pady=(0, 22))
 
         main = ctk.CTkFrame(self, corner_radius=0, fg_color=self.c["bg"])
         main.grid(row=0, column=1, sticky="nsew")
@@ -178,6 +181,7 @@ class App(ctk.CTk):
             "dashboard": DashboardPage(main, self),
             "versions": VersionsPage(main, self),
             "mods": ModsPage(main, self),
+            "discover": DiscoverPage(main, self),
             "account": AccountPage(main, self),
             "settings": SettingsPage(main, self),
             "diagnostics": DiagnosticsPage(main, self),
@@ -511,6 +515,32 @@ class App(ctk.CTk):
             "NeoForge", lambda manifest: do_install_neoforge(
                 self.paths, mc, neo, self.settings, manifest, self._progress
             )
+        )
+
+    def search_mods(self, query: str, source: str, loader: str, mc: str) -> None:
+        def task():
+            if source == "CurseForge":
+                results = search_curseforge(query, self.settings.curseforge_api_key)
+            else:
+                results = search_modrinth(query, loader, mc)
+            self._post(lambda: self.pages["discover"].show_results(results, source))
+            return len(results)
+
+        self._run_task(task, quiet=True)
+
+    def download_mod(self, project_id: str, loader: str, mc: str, source: str) -> None:
+        def task():
+            if source == "CurseForge":
+                raise ValueError("CurseForge indirme API anahtarı gerektirir; mod bağlantısını tarayıcıdan indir.")
+            name = download_modrinth(project_id, loader, mc, self.paths.game_dir / "mods")
+            self.log(f"Mod indirildi: {name}", "success")
+            return name
+
+        self._run_task(
+            task,
+            done=lambda name: (
+                self.toast(f"Mod indirildi: {name}", "success"), self.refresh_visible()
+            ),
         )
 
     def mod_manager(self) -> ModManager:

@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 APP_NAME = "SCommunity Client"
-APP_VERSION = "0.6.0"
+APP_VERSION = "0.7.0"
 CLIENT_ID_ENV = "SCOMMUNITY_MSA_CLIENT_ID"
 HOME_ENV = "SCOMMUNITY_HOME"
 
@@ -102,6 +102,7 @@ class Settings:
     ui_scale: float = 1.0
     notifications: bool = True
     language: str = "tr"  # tr / en
+    curseforge_api_key: str = ""
 
     def resolved_client_id(self) -> str:
         return os.environ.get(CLIENT_ID_ENV, "").strip() or self.msa_client_id.strip()

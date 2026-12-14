@@ -2,6 +2,12 @@
 
 Tüm sürümler kademeli olarak yayınlanır. En yenisi en üstte.
 
+## [0.7.0] — 2026-12-14
+
+### Eklendi
+- **Mod İndir** sayfası: Modrinth arama/indirme, CurseForge arama (API anahtarı ile).
+- Ayarlara CurseForge API anahtarı alanı.
+
 ## [0.6.0] — 2026-12-14
 
 ### Eklendi

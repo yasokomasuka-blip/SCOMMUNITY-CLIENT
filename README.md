@@ -2,9 +2,13 @@
 
 Kendi yazılmış, modern arayüzlü bir **Minecraft Java Edition launcher**'ı. Oyunun kendisini veya Mojang kaynak kodunu içermez; resmi Mojang/Microsoft servislerinden sürüm meta verilerini indirir, gerekli dosyaları kurar ve oyunu Microsoft hesabınla başlatır.
 
-**Sürüm: 0.6.0** · [Değişim kaydı](CHANGELOG.md) · Kademeli geliştirme planı izleniyor.
+**Sürüm: 0.7.0** · [Değişim kaydı](CHANGELOG.md) · Kademeli geliştirme planı izleniyor.
 
 > Bu proje Mojang Studios veya Microsoft ile bağlantılı değildir. "Minecraft" ve ilgili markalar Mojang Studios'un mülkiyetindedir. Oynayabilmek için geçerli bir Minecraft Java Edition hesabına, Microsoft Client ID'sine ve Java kurulumuna ihtiyacın vardır.
+
+## 0.7.0'daki yenilikler
+
+- Modrinth mod arama/indirme ve CurseForge arama (API anahtarı ayarlardan girilir).
 
 ## 0.6.0'daki yenilikler
 
@@ -85,7 +89,7 @@ python main.py install 1.21.4           # sürümü kur
 python main.py launch 1.21.4            # kur (gerekirse) ve başlat
 python main.py logout                   # oturumu sil
 python main.py diagnose                 # ortam ve bütünlük raporu
-python main.py --version                # 0.6.0
+python main.py --version                # 0.7.0
 ```
 
 Exe aynı komutları destekler: `bin\SCommunityClient.exe --version`.
@@ -110,7 +114,7 @@ tools/make_icon.py              simge üretici
 src/scommunity_client/
   config.py   http.py   rules.py   auth.py
   metadata.py   installer.py   launcher.py   cli.py   mods.py   updater.py
-  accounts.py   backup.py   diagnostics.py   integrity.py   i18n.py   loaders.py
+  accounts.py   backup.py   diagnostics.py   integrity.py   i18n.py   loaders.py   modrinth.py
   ui/
     app.py       ana pencere, gezinme, iş kuyruğu
     theme.py     renk paleti ve yazı tipleri
@@ -127,7 +131,7 @@ Kademeli ilerleme planı (bkz. [CHANGELOG.md](CHANGELOG.md)):
 - **0.4.0** — çoklu hesap, ayar yedekleme, tanılama paneli ✅
 - **0.5.0** — kısayollar, log filtresi, erişilebilirlik ayarları ✅
 - **0.6.0** — Fabric, Forge, NeoForge, Quilt ✅
-- **0.7.0** — Modrinth ve CurseForge entegrasyonu
+- **0.7.0** — Modrinth ve CurseForge entegrasyonu ✅
 - **0.8.0** — Shader ve Resource Pack yöneticisi
 - **0.9.0** — Java yöneticisi ve optimizasyon
 - **0.10.0** — Plugin sistemi ve gelişmiş indirme yöneticisi

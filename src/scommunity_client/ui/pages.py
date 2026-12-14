@@ -587,6 +587,12 @@ class SettingsPage(Page):
         self.version_type.insert(0, s.version_type)
         self.version_type.pack(anchor="w")
 
+        ctk.CTkLabel(card, text="CurseForge API anahtarı (isteğe bağlı)",
+                     font=theme.font(13, "bold"), text_color=c["text"]).pack(anchor="w", pady=(16, 6))
+        self.curse_key = ctk.CTkEntry(card, width=300, show="*")
+        self.curse_key.insert(0, s.curseforge_api_key)
+        self.curse_key.pack(anchor="w")
+
         ctk.CTkButton(card, text="Ayarları Kaydet", height=38, command=self._save).pack(anchor="w", pady=(22, 6))
         ctk.CTkButton(card, text="Veri klasörünü aç", fg_color=c["card_alt"],
                       command=lambda: self.app.open_folder(self.app.paths.root)).pack(anchor="w", pady=4)
@@ -623,6 +629,7 @@ class SettingsPage(Page):
         s.fullscreen = bool(self.fullscreen.get())
         s.java_path = self.java_path.get().strip() or "java"
         s.version_type = self.version_type.get().strip() or "SCommunity"
+        s.curseforge_api_key = self.curse_key.get().strip()
         s.notifications = bool(self.notifications.get())
         s.language = self.language.get()
         s.ui_scale = round(float(self.scale.get()), 2)
@@ -658,6 +665,64 @@ class DiagnosticsPage(Page):
                          text_color=c["muted"], width=150, anchor="w").pack(side="left", padx=12)
             ctk.CTkLabel(row, text=value, font=theme.mono(11), text_color=c["text"],
                          wraplength=620, justify="left").pack(side="left", fill="x", expand=True)
+
+
+class DiscoverPage(Page):
+    def build(self) -> None:
+        c = self.app.c
+        self.heading(
+            "Mod İndir", t("discover.subtitle", self.app.lang),
+            "discover.title", "discover.subtitle",
+        )
+        controls = ctk.CTkFrame(self, fg_color="transparent")
+        controls.pack(fill="x", padx=30, pady=(20, 8))
+        self.source = ctk.CTkSegmentedButton(controls, values=["Modrinth", "CurseForge"])
+        self.source.set("Modrinth")
+        self.source.pack(side="left")
+        self.loader = ctk.CTkComboBox(controls, values=["fabric", "forge", "neoforge", "quilt"], width=110)
+        self.loader.set("fabric")
+        self.loader.pack(side="left", padx=8)
+        self.query = ctk.CTkEntry(controls, placeholder_text="Mod ara...", width=260)
+        self.query.pack(side="left")
+        self.query.bind("<Return>", lambda _: self._search())
+        ctk.CTkButton(controls, text="Ara", command=self._search).pack(side="left", padx=8)
+        self.results = ctk.CTkScrollableFrame(self, corner_radius=12, fg_color=c["card"])
+        self.results.pack(fill="both", expand=True, padx=30, pady=(4, 22))
+        ctk.CTkLabel(self, text="Modrinth açık API kullanılır. CurseForge için Ayarlar → API anahtarı gerekir.",
+                     font=theme.font(10), text_color=c["muted"]).pack(anchor="w", padx=30, pady=(0, 16))
+
+    def _search(self) -> None:
+        text = self.query.get().strip()
+        if text:
+            self.app.search_mods(
+                text, self.source.get(), self.loader.get(), self.app.settings.selected_version or "1.21.4"
+            )
+
+    def show_results(self, items: list[dict], source: str) -> None:
+        for widget in self.results.winfo_children():
+            widget.destroy()
+        c = self.app.c
+        if not items:
+            ctk.CTkLabel(self.results, text="Sonuç bulunamadı.", font=theme.font(12),
+                         text_color=c["muted"]).pack(pady=30)
+            return
+        for item in items[:25]:
+            row = ctk.CTkFrame(self.results, fg_color=c["card_alt"], corner_radius=8, height=52)
+            row.pack(fill="x", padx=4, pady=3)
+            row.pack_propagate(False)
+            title = item.get("title") or item.get("name") or "Mod"
+            ctk.CTkLabel(row, text=title[:46], font=theme.font(12, "bold"),
+                         text_color=c["text"]).pack(side="left", padx=12)
+            ctk.CTkButton(row, text="İndir", width=70, height=28,
+                          command=lambda pid=str(item.get("id", "")): self.app.download_mod(
+                              pid, self.loader.get(), self.app.settings.selected_version or "1.21.4", source
+                          )).pack(side="right", padx=10)
+
+    def on_show(self) -> None:
+        self.refresh()
+
+    def refresh(self) -> None:
+        pass
 
 
 class LoadersPage(Page):
