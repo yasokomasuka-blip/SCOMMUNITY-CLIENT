@@ -40,7 +40,7 @@ def request(
     data: bytes | None = None
     request_headers = dict(headers or {})
     request_headers.setdefault("Accept", "application/json")
-    request_headers.setdefault("User-Agent", "SCommunityClient/0.9")
+    request_headers.setdefault("User-Agent", "SCommunityClient/0.10")
 
     if form is not None:
         data = urllib.parse.urlencode(form).encode("utf-8")
@@ -104,8 +104,12 @@ def download(
     size: int | None = None,
     progress: Progress | None = None,
     timeout: float = 60.0,
+    pause=None,
+    cancel=None,
+    speed=None,
+    resume: bool = True,
 ) -> Path:
-    """Dosyayı indirir, SHA-1 doğrular ve yerine koyar. Mevcutsa tekrar indirmez."""
+    """Dosyayı indirir, doğrular ve yerine koyar; duraklatma/iptal/devam destekler."""
     dest.parent.mkdir(parents=True, exist_ok=True)
     if already_valid(dest, sha1=sha1, size=size):
         if progress:
@@ -115,14 +119,28 @@ def download(
     temp = dest.with_name(dest.name + ".part")
     for attempt in range(3):
         try:
-            req = urllib.request.Request(
-                url, headers={"User-Agent": "SCommunityClient/0.9"}
-            )
+            resume_from = temp.stat().st_size if (resume and temp.is_file()) else 0
+            headers = {"User-Agent": "SCommunityClient/0.10"}
+            if resume_from:
+                headers["Range"] = f"bytes={resume_from}-"
+            req = urllib.request.Request(url, headers=headers)
             with urllib.request.urlopen(req, timeout=timeout) as response:
+                accepted = getattr(response, "status", 200) == 206
+                if not accepted:
+                    resume_from = 0
                 total = int(response.headers.get("Content-Length") or 0)
-                downloaded = 0
-                with temp.open("wb") as handle:
+                if accepted:
+                    total += resume_from
+                downloaded = resume_from
+                last = time.time()
+                last_bytes = downloaded
+                with temp.open("ab" if accepted else "wb") as handle:
                     while True:
+                        if pause is not None and pause.is_set():
+                            time.sleep(0.2)
+                            continue
+                        if cancel is not None and cancel.is_set():
+                            raise NetworkError("İndirme iptal edildi.")
                         chunk = response.read(256 * 1024)
                         if not chunk:
                             break
@@ -130,6 +148,11 @@ def download(
                         downloaded += len(chunk)
                         if progress:
                             progress(downloaded, total)
+                        if speed:
+                            now = time.time()
+                            if now - last >= 1:
+                                speed(max(0, downloaded - last_bytes) / (now - last))
+                                last, last_bytes = now, downloaded
             if sha1 and _sha1(temp) != sha1:
                 raise NetworkError(f"SHA-1 uyuşmazlığı: {url}")
             if size is not None and temp.stat().st_size != size:
@@ -137,7 +160,10 @@ def download(
             shutil.move(str(temp), str(dest))
             return dest
         except (urllib.error.URLError, NetworkError, OSError) as exc:
-            temp.unlink(missing_ok=True)
+            if cancel is None or not cancel.is_set():
+                temp.unlink(missing_ok=True)
+            if cancel is not None and cancel.is_set():
+                raise NetworkError("İndirme iptal edildi.") from exc
             if attempt == 2:
                 raise NetworkError(f"İndirme başarısız: {url} — {exc}") from exc
             time.sleep(1 + attempt)

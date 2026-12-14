@@ -23,6 +23,8 @@ from ..i18n import t
 from ..installer import Installer
 from ..integrity import check as check_integrity
 from ..java_manager import detect_java, download_java, ensure_java
+from ..downloads import DownloadManager
+from ..plugins import PluginManager
 from ..launcher import build_command, launch, redact
 from ..loaders import (
     MOD_SOURCES,
@@ -52,6 +54,7 @@ from .pages import (
     ModsPage,
     PacksPage,
     SettingsPage,
+    ToolsPage,
     VersionsPage,
 )
 
@@ -70,6 +73,7 @@ NAV = [
     ("discover", "nav.discover"),
     ("packs", "nav.packs"),
     ("java", "nav.java"),
+    ("tools", "nav.tools"),
     ("account", "nav.account"),
     ("settings", "nav.settings"),
     ("diagnostics", "nav.diagnostics"),
@@ -101,6 +105,8 @@ class App(ctk.CTk):
             pass
 
         self.events: queue.Queue = queue.Queue()
+        self.downloads = DownloadManager()
+        self.plugins = PluginManager(self, self.paths.root / "plugins")
         self._profile = None
         self._busy = False
         self._game_running = False
@@ -132,7 +138,7 @@ class App(ctk.CTk):
         sidebar = ctk.CTkFrame(self, width=232, corner_radius=0, fg_color=self.c["sidebar"])
         sidebar.grid(row=0, column=0, sticky="nsw")
         sidebar.grid_propagate(False)
-        sidebar.grid_rowconfigure(13, weight=1)
+        sidebar.grid_rowconfigure(14, weight=1)
 
         brand = ctk.CTkFrame(sidebar, fg_color="transparent")
         brand.grid(row=0, column=0, sticky="ew", padx=20, pady=(26, 22))
@@ -177,7 +183,7 @@ class App(ctk.CTk):
             font=theme.font(10),
             text_color=self.c["muted"],
             justify="left",
-        ).grid(row=13, column=0, sticky="sw", padx=22, pady=(0, 22))
+        ).grid(row=14, column=0, sticky="sw", padx=22, pady=(0, 22))
 
         main = ctk.CTkFrame(self, corner_radius=0, fg_color=self.c["bg"])
         main.grid(row=0, column=1, sticky="nsew")
@@ -191,6 +197,7 @@ class App(ctk.CTk):
             "discover": DiscoverPage(main, self),
             "packs": PacksPage(main, self),
             "java": JavaPage(main, self),
+            "tools": ToolsPage(main, self),
             "account": AccountPage(main, self),
             "settings": SettingsPage(main, self),
             "diagnostics": DiagnosticsPage(main, self),
@@ -296,6 +303,11 @@ class App(ctk.CTk):
         self._post(update)
 
     def _bootstrap(self) -> None:
+        self.plugins.load_all()
+        if self.plugins.loaded:
+            self.log(f"Eklentiler yüklendi: {', '.join(self.plugins.loaded)}", "success")
+        for error in self.plugins.errors:
+            self.log(f"Eklenti hatası: {error}", "error")
         self._manifest = load_manifest(self.paths)
         self._versions = [
             (version.id, version.type, version.release_time) for version in self._manifest.versions

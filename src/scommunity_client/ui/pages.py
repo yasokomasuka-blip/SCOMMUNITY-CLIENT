@@ -675,6 +675,60 @@ class DiagnosticsPage(Page):
                          wraplength=620, justify="left").pack(side="left", fill="x", expand=True)
 
 
+class ToolsPage(Page):
+    def build(self) -> None:
+        c = self.app.c
+        self.heading("Araçlar", t("tools.subtitle", self.app.lang), "tools.title", "tools.subtitle")
+        ctk.CTkLabel(self, text="İndirme kuyruğu", font=theme.font(13, "bold"),
+                     text_color=c["text"]).pack(anchor="w", padx=30, pady=(18, 6))
+        self.jobs = ctk.CTkScrollableFrame(self, corner_radius=12, fg_color=c["card"], height=200)
+        self.jobs.pack(fill="x", padx=30)
+        ctk.CTkLabel(self, text="Eklentiler (plugins/*.py)", font=theme.font(13, "bold"),
+                     text_color=c["text"]).pack(anchor="w", padx=30, pady=(16, 6))
+        self.plugin_list = ctk.CTkFrame(self, fg_color=c["card"], corner_radius=12)
+        self.plugin_list.pack(fill="x", padx=30, pady=(0, 22))
+        self._ticking = False
+
+    def on_show(self) -> None:
+        self.refresh()
+        if not self._ticking:
+            self._ticking = True
+            self._tick()
+
+    def _tick(self) -> None:
+        if not self.winfo_ismapped():
+            self._ticking = False
+            return
+        self.refresh()
+        self.after(600, self._tick)
+
+    def refresh(self) -> None:
+        c = self.app.c
+        for widget in self.jobs.winfo_children():
+            widget.destroy()
+        if not self.app.downloads.jobs:
+            ctk.CTkLabel(self.jobs, text="Aktif indirme yok.", font=theme.font(11),
+                         text_color=c["muted"]).pack(pady=16)
+        for job in self.app.downloads.jobs[-8:]:
+            row = ctk.CTkFrame(self.jobs, fg_color=c["card_alt"], corner_radius=8, height=44)
+            row.pack(fill="x", padx=4, pady=2)
+            row.pack_propagate(False)
+            label = f"{job.dest.name}  ·  {job.status}  ·  {job.speed/1024:.0f} KB/s"
+            ctk.CTkLabel(row, text=label[:70], font=theme.mono(10),
+                         text_color=c["text"]).pack(side="left", padx=10)
+            ctk.CTkButton(row, text="Duraklat", width=72, height=24, fg_color=c["card_alt"],
+                          command=lambda j=job: (j.pause.set(), j.cancel.clear())).pack(side="right", padx=4)
+            ctk.CTkButton(row, text="Devam", width=60, height=24, fg_color=c["accent"],
+                          command=lambda j=job: j.pause.clear()).pack(side="right", padx=2)
+            ctk.CTkButton(row, text="İptal", width=52, height=24, fg_color=c["danger"],
+                          command=lambda j=job: j.cancel.set()).pack(side="right", padx=2)
+        for widget in self.plugin_list.winfo_children():
+            widget.destroy()
+        for name in self.app.plugins.loaded or ["Yüklü eklenti yok."]:
+            ctk.CTkLabel(self.plugin_list, text=name, font=theme.font(11),
+                         text_color=c["muted"]).pack(anchor="w", padx=12, pady=6)
+
+
 class JavaPage(Page):
     def build(self) -> None:
         c = self.app.c

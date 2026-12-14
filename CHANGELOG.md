@@ -2,6 +2,13 @@
 
 Tüm sürümler kademeli olarak yayınlanır. En yenisi en üstte.
 
+## [0.10.0] — 2026-12-14
+
+### Eklendi
+- **Plugin sistemi**: `plugins/*.py` içindeki `register(app)` çağrıları açılışta yüklenir.
+- **İndirme yöneticisi**: kuyruk, duraklat/devam/iptal, hız göstergesi, `.part` dosyasından devam.
+- **Araçlar** sayfası: indirmeler ve eklentiler.
+
 ## [0.9.0] — 2026-12-14
 
 ### Eklendi
