@@ -4,10 +4,11 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "scommunity-client"
-version = "0.1.0"
-description = "Kendi yazılmış, hafif Minecraft Java Edition launcher'ı"
+version = "0.2.0"
+description = "Kendi yazılmış, modern arayüzlü Minecraft Java Edition launcher'ı"
 readme = "README.md"
 requires-python = ">=3.9"
+dependencies = ["customtkinter>=5.2"]
 license = { file = "LICENSE" }
 authors = [{ name = "yasokomasuka-blip" }]
 classifiers = [

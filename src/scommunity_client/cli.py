@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import sys
 
+from . import __version__
 from .auth import AuthError, AuthManager
 from .config import Paths, default_home, load_settings
 from .installer import InstallError, Installer
@@ -27,7 +28,7 @@ def _print_code(user_code: str, verification_uri: str) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="scommunity-client")
-    parser.add_argument("--version", action="version", version="SCommunity Client 0.1.0")
+    parser.add_argument("--version", action="version", version=f"SCommunity Client {__version__}")
     sub = parser.add_subparsers(dest="command")
 
     sub.add_parser("gui", help="grafik arayüzü aç (varsayılan)")
@@ -53,7 +54,7 @@ def main(argv: list[str] | None = None) -> int:
         settings = load_settings(paths)
 
         if command == "gui":
-            from .gui import run
+            from .ui.app import run
 
             return run()
 

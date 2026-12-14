@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 APP_NAME = "SCommunity Client"
-APP_VERSION = "0.1.0"
+APP_VERSION = "0.2.0"
 CLIENT_ID_ENV = "SCOMMUNITY_MSA_CLIENT_ID"
 HOME_ENV = "SCOMMUNITY_HOME"
 
@@ -98,6 +98,7 @@ class Settings:
     selected_version: str = ""
     show_snapshots: bool = False
     version_type: str = APP_NAME
+    appearance: str = "System"  # System / Dark / Light
 
     def resolved_client_id(self) -> str:
         return os.environ.get(CLIENT_ID_ENV, "").strip() or self.msa_client_id.strip()

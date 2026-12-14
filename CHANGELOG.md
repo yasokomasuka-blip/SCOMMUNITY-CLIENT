@@ -1,0 +1,27 @@
+# Değişim Kaydı
+
+Tüm sürümler kademeli olarak yayınlanır. En yenisi en üstte.
+
+## [0.2.0] — 2026-12-14
+
+### Eklendi
+- CustomTkinter tabanlı tamamen yeni arayüz: koyu/açık tema, 5 sayfalı gezinme.
+- Genel Bakış sayfası: hesap kartı, sürüm seçici, kurulum durumu, büyük başlatma düğmesi, çıktı konsolu.
+- Sürümler sayfası: arama, Release/Snapshot filtresi, satır başına kurulum, "daha fazla göster".
+- Hesap sayfası: profil bilgileri, oturum ve Client ID durumu.
+- Ayarlar sayfası: tema, bellek kaydırıcısı, çözünürlük, tam ekran, Java yolu, sürüm tipi.
+- Hakkında sayfası, bildirim (toast) sistemi, arka plan iş kuyruğu ve ilerleme çubuğu.
+- Uygulama simgesi (`tools/make_icon.py`) ve PyInstaller derleme betiği (`build.bat`).
+- Hazır tek dosya exe: `bin/SCommunityClient.exe`.
+- `requirements.txt`, `requirements-dev.txt`, `CHANGELOG.md`.
+
+### Değiştirildi
+- Eski tkinter arayüzü kaldırıldı; `ui/` paketi eklendi.
+- Versiyon 0.1.0 → 0.2.0.
+
+## [0.1.0] — 2026-12-14
+
+### Eklendi
+- İlk sürüm: Microsoft cihaz kodu girişi, sürüm manifestosu, SHA-1 doğrulamalı indirme,
+  JVM komut satırı oluşturma, basit tkinter arayüzü ve CLI.
+- README, LICENSE, .gitignore ve birim testler.

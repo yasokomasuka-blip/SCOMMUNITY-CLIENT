@@ -1,108 +1,107 @@
 # SCommunity Client
 
-Kendi yazılmış, hafif bir **Minecraft Java Edition launcher**'ı. Oyunun kendisini veya Mojang kaynak kodunu içermez; resmi Mojang/Microsoft servislerinden sürüm meta verilerini indirir, gerekli kütüphaneleri kurar ve oyunu senin Microsoft hesabınla başlatır.
+Kendi yazılmış, modern arayüzlü bir **Minecraft Java Edition launcher**'ı. Oyunun kendisini veya Mojang kaynak kodunu içermez; resmi Mojang/Microsoft servislerinden sürüm meta verilerini indirir, gerekli dosyaları kurar ve oyunu Microsoft hesabınla başlatır.
 
-> Bu proje Mojang Studios veya Microsoft ile bağlantılı değildir. "Minecraft" ve ilgili markalar Mojang Studios'un mülkiyetindedir. Oynayabilmek için geçerli bir Minecraft Java Edition hesabına ve Java kurulumuna ihtiyacın vardır.
+**Sürüm: 0.2.0** · [Değişim kaydı](CHANGELOG.md) · Kademeli olarak v1.0'a geliştirilecek.
 
-## Özellikler
+> Bu proje Mojang Studios veya Microsoft ile bağlantılı değildir. "Minecraft" ve ilgili markalar Mojang Studios'un mülkiyetindedir. Oynayabilmek için geçerli bir Minecraft Java Edition hesabına, Microsoft Client ID'sine ve Java kurulumuna ihtiyacın vardır.
 
-- Microsoft hesabı ile **cihaz kodu (device code)** girişi; oturum bilgisi yerel olarak saklanır.
-- Resmi sürüm manifestosundan tüm release/snapshot sürümleri listeleme.
-- İstemci jar'ı, kütüphaneler, yerel (native) dosyalar ve varlıkların (assets) SHA-1 doğrulamalı indirilmesi.
-- Modern sürümler (`arguments.jvm` / `arguments.game`) ve eski sürümler (`minecraftArguments`) için doğru komut satırı oluşturma.
-- Basit bir grafik arayüz (tkinter) ve tamamıyla komut satırı kullanımı.
-- Saf Python standart kütüphanesi — harici bağımlılık yok.
+## 0.2.0'daki yenilikler
 
-## Kurulum
+- **Tamamen yeni arayüz** (CustomTkinter): koyu/açık tema, 5 sayfalı gezinme, modern kartlar ve gradyan başlık.
+- **Genel Bakış**: hesap kartı, sürüm seçici, kurulum durumu, büyük "OYUNAT" düğmesi ve renkli çıktı konsolu.
+- **Sürümler**: arama, Release/Snapshot filtresi, kurulu durum göstergesi, satır başına kurulum.
+- **Hesap**: profil bilgileri, oturum durumu, Client ID göstergesi.
+- **Ayarlar**: tema, bellek kaydırıcısı, çözünürlük, tam ekran, Java yolu seçici, sürüm tipi.
+- **Hakkında**: proje bilgisi ve klasör/GitHub kısayolları.
+- Arka plan işleri, ilerleme çubuğu, bildirim (toast) sistemi ve güvenli token gizleme.
+- Hazır **Windows `.exe`**: `bin/SCommunityClient.exe` (tek dosya, 31 MB).
 
-Python 3.9 veya üzeri gerekir.
+## Hızlı başlangıç
+
+### Seçenek A — hazır exe
+
+1. `bin/SCommunityClient.exe` dosyasını indir ve çalıştır.
+2. Ayarlar'dan veya ortam değişkeninden Client ID'ni gir.
+3. Genel Bakış → **Giriş Yap** → **Kur / Güncelle** → **OYUNAT**.
+
+### Seçenek B — kaynaktan
 
 ```bash
 git clone https://github.com/yasokomasuka-blip/SCOMMUNITY-CLIENT.git
 cd SCOMMUNITY-CLIENT
+python -m pip install -r requirements.txt
 python main.py gui
 ```
 
-Harici bağımlılık olmadığı için `pip install` gerekmez. İsteğe bağlı olarak:
-
-```bash
-pip install -e .
-scommunity-client gui
-```
+Python 3.9+ gerekir. `customtkinter` ve `Pillow` tek zorunlu bağımlılıklardır.
 
 ## Microsoft Client ID ayarı (gerekli)
 
-Bu launcher, başka bir uygulamanın client ID'sini kullanmaz. Giriş yapabilmek için kendi ücretsiz Azure/Entra uygulama kaydını oluşturman gerekir:
+Launcher başka bir uygulamanın client ID'sini kullanmaz. Giriş için kendi ücretsiz Azure/Entra uygulama kaydını oluştur:
 
-1. [Azure Portal → App registrations](https://portal.azure.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade) sayfasında **New registration** oluştur.
+1. [Azure Portal → App registrations](https://portal.azure.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade) → **New registration**.
 2. Name: `SCommunity Client`, Supported account types: **Personal Microsoft accounts only**.
-3. **Authentication → Add a platform → Mobile and desktop applications** ekle ve redirect URI olarak `https://login.microsoftonline.com/common/oauth2/nativeclient` seç.
-4. **Advanced settings → Allow public client flows** seçeneğini **Yes** yap.
-5. **Application (client) ID** değerini kopyala ve ya ortam değişkeni olarak ver ya da ayar dosyasına yaz:
+3. **Authentication → Add a platform → Mobile and desktop applications**, redirect URI: `https://login.microsoftonline.com/common/oauth2/nativeclient`.
+4. **Advanced settings → Allow public client flows** → **Yes**.
+5. Client ID'yi kopyala ve ortam değişkeni olarak ver:
 
 ```powershell
 $env:SCOMMUNITY_MSA_CLIENT_ID = "00000000-0000-0000-0000-000000000000"
 python main.py login
 ```
 
-Ayar dosyası: `%APPDATA%\SCommunityClient\settings.json` (Linux/macOS: `~/.scommunity-client/settings.json`)
+Ya da uygulamadaki **Ayarlar** / `%APPDATA%\SCommunityClient\settings.json` dosyası üzerinden ayarla. Tüm veri dizinini değiştirmek için `SCOMMUNITY_HOME` ortam değişkenini kullanabilirsin.
 
-```json
-{
-  "msa_client_id": "00000000-0000-0000-0000-000000000000",
-  "java_path": "java",
-  "memory_mb": 2048,
-  "width": 1280,
-  "height": 720,
-  "fullscreen": false,
-  "selected_version": "",
-  "show_snapshots": false,
-  "version_type": "SCommunity"
-}
-```
-
-`SCOMMUNITY_HOME` ortam değişkeniyle tüm veri dizinini başka bir yere taşıyabilirsin.
-
-## Kullanım
-
-### Grafik arayüz
-
-```bash
-python main.py gui
-```
-
-Sürümü seç → **Giriş Yap** (tarayıcıda kod onayla) → **Kur / Güncelle** → **Oynat**.
-
-### Komut satırı
+## Komut satırı
 
 ```bash
 python main.py versions                 # sürümleri listele
 python main.py login                    # Microsoft girişi
 python main.py install 1.21.4           # sürümü kur
 python main.py launch 1.21.4            # kur (gerekirse) ve başlat
-python main.py logout                   # kayıtlı oturumu sil
+python main.py logout                   # oturumu sil
+python main.py --version                # 0.2.0
 ```
 
-Java gereksinimi sürümden sürüme değişir (ör. 1.18+ için Java 17, yeni sürümler için Java 21+). Launcher eksik Java'yı algılarsa haber verir. `java_path` ayarından özel Java yolu belirtebilirsin.
+Exe aynı komutları destekler: `bin\SCommunityClient.exe --version`.
 
-> **Not:** Kimlik doğrulama Microsoft hesabı akışıdır; bu nedenle **1.13 ve üzeri** sürümler desteklenir. 1.12 ve öncesi eski sürümler Microsoft oturumuyla çalışmaz (deneyseldir).
+Java gereksinimi sürüme göre değişir (1.18+ → Java 17, yeni sürümler → Java 21+). Launcher eksik Java'yı algılayıp bildirir. Kimlik doğrulama Microsoft akışı olduğu için **1.13+** sürümler desteklenir.
+
+## Exe derleme
+
+```bat
+python -m pip install -r requirements-dev.txt
+build.bat
+```
+
+Çıktı: `bin/SCommunityClient.exe`. Simge `tools/make_icon.py` ile yeniden üretilebilir.
 
 ## Proje yapısı
 
 ```
-main.py                         GUI/CLI giriş noktası
+main.py / build.bat / requirements*.txt / SCommunityClient.spec
+assets/                         uygulama simgesi
+tools/make_icon.py              simge üretici
 src/scommunity_client/
-  config.py                     dizinler ve ayarlar
-  http.py                       HTTP istekleri + doğrulamalı indirme
-  auth.py                       Microsoft → Xbox → Minecraft kimlik doğrulama
-  metadata.py                   sürüm manifestosu ve asset index
-  rules.py                      Mojang kural (rules) değerlendirme
-  installer.py                  jar/kütüphane/asset kurulumu
-  launcher.py                   JVM komut satırı oluşturma ve başlatma
-  cli.py                        komut satırı arayüzü
-  gui.py                        tkinter arayüzü
+  config.py   http.py   rules.py   auth.py
+  metadata.py   installer.py   launcher.py   cli.py
+  ui/
+    app.py       ana pencere, gezinme, iş kuyruğu
+    theme.py     renk paleti ve yazı tipleri
+    pages.py     Genel Bakış / Sürümler / Hesap / Ayarlar / Hakkında
 tests/                          birim testler
 ```
+
+## Yol haritası
+
+Kademeli ilerleme planı (bkz. [CHANGELOG.md](CHANGELOG.md)):
+
+- **0.2.0** — yeni arayüz, exe, temel altyapı ✅
+- **0.3.0** — profil/mod desteği, çoklu sürüm yönetimi, otomatik güncelleme kontrolü
+- **0.4.0** — çoklu hesap, oyun ayarları yedekleme, gelişmiş tanılama
+- **0.5.0** — yerelleştirme, erişilebilirlik, performans iyileştirmeleri
+- **1.0.0** — kararlı sürüm
 
 ## Lisans
 

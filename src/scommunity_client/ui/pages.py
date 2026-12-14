@@ -1,0 +1,442 @@
+"""Arayüz sayfaları: genel bakış, sürümler, hesap, ayarlar, hakkında."""
+
+from __future__ import annotations
+
+import webbrowser
+from typing import TYPE_CHECKING
+
+import customtkinter as ctk
+
+from ..config import APP_VERSION, save_settings
+from ..installer import Installer
+from . import theme
+
+if TYPE_CHECKING:
+    from .app import App
+
+
+class Page(ctk.CTkFrame):
+    def __init__(self, master, app: "App"):
+        super().__init__(master, fg_color=app.c["bg"], corner_radius=0)
+        self.app = app
+        self.build()
+
+    def build(self) -> None:
+        pass
+
+    def on_show(self) -> None:
+        self.refresh()
+
+    def refresh(self) -> None:
+        pass
+
+    def heading(self, title: str, subtitle: str) -> None:
+        ctk.CTkLabel(self, text=title, font=theme.font(24, "bold"), text_color=self.app.c["text"]).pack(
+            anchor="w", padx=30, pady=(26, 2)
+        )
+        ctk.CTkLabel(self, text=subtitle, font=theme.font(12), text_color=self.app.c["muted"]).pack(
+            anchor="w", padx=30
+        )
+
+
+class DashboardPage(Page):
+    def build(self) -> None:
+        c = self.app.c
+        self.grid_columnconfigure(0, weight=3)
+        self.grid_columnconfigure(1, weight=2)
+        self.grid_rowconfigure(3, weight=1)
+
+        header = ctk.CTkFrame(self, fg_color="transparent")
+        header.grid(row=0, column=0, columnspan=2, sticky="ew", padx=30, pady=(22, 12))
+        ctk.CTkLabel(
+            header, text="Genel Bakış", font=theme.font(24, "bold"), text_color=c["text"]
+        ).pack(side="left")
+        self.clock = ctk.CTkLabel(header, text="", font=theme.font(11), text_color=c["muted"])
+        self.clock.pack(side="right")
+
+        hero = ctk.CTkFrame(self, height=150, corner_radius=18, fg_color=(c["accent"], "#6366f1"))
+        hero.grid(row=1, column=0, columnspan=2, sticky="ew", padx=30)
+        hero.grid_propagate(False)
+        info = ctk.CTkFrame(hero, fg_color="transparent")
+        info.pack(side="left", padx=26, pady=24)
+        ctk.CTkLabel(
+            info, text="SCommunity Client", font=theme.font(26, "bold"), text_color="#ffffff"
+        ).pack(anchor="w")
+        ctk.CTkLabel(
+            info,
+            text="Resmi Minecraft Java Edition'ı kendi launcher'ınla başlat.",
+            font=theme.font(12),
+            text_color="#dbeafe",
+        ).pack(anchor="w", pady=(4, 0))
+        self.stat_version = self._stat(hero, "SÜRÜM", "—")
+        self.stat_account = self._stat(hero, "HESAP", "Giriş yok")
+        self.stat_memory = self._stat(hero, "BELLEK", "2048 MB")
+
+        self.account_card = ctk.CTkFrame(self, corner_radius=16, fg_color=c["card"], border_width=1,
+                                         border_color=c["border"])
+        self.account_card.grid(row=2, column=0, sticky="nsew", padx=(30, 8), pady=14)
+        self.avatar = ctk.CTkLabel(
+            self.account_card, text="?", width=56, height=56, corner_radius=28,
+            fg_color=c["card_alt"], font=theme.font(22, "bold"), text_color=c["accent"]
+        )
+        self.avatar.grid(row=0, column=0, sticky="w", padx=18, pady=(18, 6))
+        account_info = ctk.CTkFrame(self.account_card, fg_color="transparent")
+        account_info.grid(row=0, column=1, sticky="w")
+        self.account_name = ctk.CTkLabel(account_info, text="Giriş yapılmadı", font=theme.font(15, "bold"),
+                                         text_color=c["text"])
+        self.account_name.pack(anchor="w")
+        self.account_uuid = ctk.CTkLabel(account_info, text="Microsoft hesabınla giriş yap",
+                                         font=theme.font(11), text_color=c["muted"])
+        self.account_uuid.pack(anchor="w")
+        self.account_state = ctk.CTkLabel(account_info, text="● Çevrimdışı", font=theme.font(11),
+                                          text_color=c["muted"])
+        self.account_state.pack(anchor="w", pady=(4, 0))
+        self.login_btn = ctk.CTkButton(
+            self.account_card, text="Giriş Yap", height=34, command=lambda: self.app.login(self.refresh)
+        )
+        self.login_btn.grid(row=1, column=0, columnspan=2, sticky="ew", padx=18, pady=(8, 18))
+        self.account_card.grid_columnconfigure(1, weight=1)
+
+        launch_card = ctk.CTkFrame(self, corner_radius=16, fg_color=c["card"], border_width=1,
+                                   border_color=c["border"])
+        launch_card.grid(row=2, column=1, sticky="nsew", padx=(8, 30), pady=14)
+        ctk.CTkLabel(launch_card, text="Oyunu Başlat", font=theme.font(15, "bold"),
+                     text_color=c["text"]).pack(anchor="w", padx=18, pady=(16, 8))
+        self.version_box = ctk.CTkComboBox(launch_card, values=["—"], width=200)
+        self.version_box.pack(anchor="w", padx=18)
+        self.install_state = ctk.CTkLabel(launch_card, text="Kurulum durumu bilinmiyor",
+                                          font=theme.font(11), text_color=c["muted"])
+        self.install_state.pack(anchor="w", padx=18, pady=(8, 0))
+        ctk.CTkButton(
+            launch_card, text="Kur / Güncelle", height=32, fg_color=c["card_alt"],
+            command=self._install_selected,
+        ).pack(anchor="w", padx=18, pady=(10, 0))
+        self.play_btn = ctk.CTkButton(
+            launch_card, text="OYUNAT", height=54, font=theme.font(17, "bold"),
+            corner_radius=12, command=self._play_selected,
+        )
+        self.play_btn.pack(fill="x", padx=18, pady=(14, 18))
+
+        log_card = ctk.CTkFrame(self, corner_radius=16, fg_color=c["card"], border_width=1,
+                                border_color=c["border"])
+        log_card.grid(row=3, column=0, columnspan=2, sticky="nsew", padx=30, pady=(0, 14))
+        log_card.grid_columnconfigure(0, weight=1)
+        log_card.grid_rowconfigure(1, weight=1)
+        bar = ctk.CTkFrame(log_card, fg_color="transparent")
+        bar.grid(row=0, column=0, sticky="ew", padx=16, pady=(12, 4))
+        ctk.CTkLabel(bar, text="Çıktı", font=theme.font(12, "bold"), text_color=c["text"]).pack(side="left")
+        ctk.CTkButton(bar, text="Temizle", width=72, height=26, fg_color=c["card_alt"],
+                      command=self._clear_log).pack(side="right")
+        self.logbox = ctk.CTkTextbox(log_card, fg_color=c["log_bg"], font=theme.mono(11),
+                                     activate_scrollbars=True)
+        self.logbox.grid(row=1, column=0, sticky="nsew", padx=16, pady=(4, 14))
+        self.logbox.configure(state="disabled")
+        for level, color in (
+            ("info", c["text"]), ("success", c["success"]), ("warning", c["warning"]),
+            ("error", c["danger"]), ("debug", c["muted"]),
+        ):
+            self.logbox.tag_config(level, foreground=color)
+
+        self.after(1000, self._tick)
+
+    def _stat(self, parent, label: str, value: str) -> ctk.CTkLabel:
+        box = ctk.CTkFrame(parent, width=132, height=86, corner_radius=12, fg_color="#1e3a8a")
+        box.pack(side="left", padx=(0, 10), pady=28)
+        box.pack_propagate(False)
+        ctk.CTkLabel(box, text=label, font=theme.font(9, "bold"), text_color="#93c5fd").pack(
+            anchor="w", padx=12, pady=(12, 0)
+        )
+        label_widget = ctk.CTkLabel(box, text=value, font=theme.font(13, "bold"), text_color="#ffffff",
+                                    wraplength=110)
+        label_widget.pack(anchor="w", padx=12, pady=(4, 0))
+        return label_widget
+
+    def _tick(self) -> None:
+        import time
+        self.clock.configure(text=time.strftime("%d.%m.%Y  ·  %H:%M"))
+        self.after(1000, self._tick)
+
+    def _selected_version(self) -> str:
+        return self.version_box.get().strip()
+
+    def _install_selected(self) -> None:
+        version = self._selected_version()
+        if version:
+            self.app.install(version, done=lambda _: self.refresh())
+
+    def _play_selected(self) -> None:
+        version = self._selected_version()
+        if version:
+            self.app.play(version)
+
+    def _clear_log(self) -> None:
+        self.logbox.configure(state="normal")
+        self.logbox.delete("1.0", "end")
+        self.logbox.configure(state="disabled")
+
+    def append_log(self, line: str, level: str) -> None:
+        self.logbox.configure(state="normal")
+        self.logbox.insert("end", line + "\n", tags=(level if level in ("info", "success", "warning", "error", "debug") else "info",))
+        self.logbox.see("end")
+        self.logbox.configure(state="disabled")
+
+    def refresh(self) -> None:
+        c = self.app.c
+        profile = self.app._profile or self.app.auth().profile
+        versions = self.app._versions
+        visible = [v for v, kind, _ in versions if kind == "release"] or ["—"]
+        self.version_box.configure(values=visible)
+        if self.version_box.get() not in visible:
+            preferred = self.app.settings.selected_version
+            self.version_box.set(preferred if preferred in visible else (visible[0] if visible else "—"))
+
+        version = self._selected_version()
+        installed = bool(version and Installer(self.app.paths).is_installed(version))
+        self.install_state.configure(
+            text="● Kurulu ve hazır" if installed else "○ Kurulmadı",
+            text_color=c["success"] if installed else c["muted"],
+        )
+        self.play_btn.configure(state="normal" if version and version != "—" else "disabled")
+        self.stat_version.configure(text=version)
+        self.stat_memory.configure(text=f"{self.app.settings.memory_mb} MB")
+
+        if profile:
+            self.avatar.configure(text=profile.name[:1].upper(), fg_color=c["accent"])
+            self.account_name.configure(text=profile.name)
+            self.account_uuid.configure(text=profile.uuid)
+            self.account_state.configure(text="● Giriş yapıldı", text_color=c["success"])
+            self.login_btn.configure(text="Çıkış Yap", command=self.app.logout)
+            self.stat_account.configure(text=profile.name[:12])
+        else:
+            self.avatar.configure(text="?", fg_color=c["card_alt"])
+            self.account_name.configure(text="Giriş yapılmadı")
+            self.account_uuid.configure(text="Microsoft hesabınla giriş yap")
+            self.account_state.configure(text="● Çevrimdışı", text_color=c["muted"])
+            self.login_btn.configure(text="Giriş Yap", command=lambda: self.app.login(self.refresh))
+            self.stat_account.configure(text="Giriş yok")
+
+
+class VersionsPage(Page):
+    def build(self) -> None:
+        c = self.app.c
+        self.heading("Sürümler", "Mojang'in resmi sürüm listesi · isteğini kur")
+        controls = ctk.CTkFrame(self, fg_color="transparent")
+        controls.pack(fill="x", padx=30, pady=(20, 10))
+        self.search = ctk.CTkEntry(controls, placeholder_text="Sürüm ara (ör. 1.21.4)", width=260)
+        self.search.pack(side="left")
+        self.search.bind("<KeyRelease>", lambda _: self._populate())
+        self.filter = ctk.CTkSegmentedButton(
+            controls, values=["Release", "Snapshot", "Tümü"], command=lambda _: self._populate()
+        )
+        self.filter.set("Release")
+        self.filter.pack(side="left", padx=12)
+        self.count = ctk.CTkLabel(controls, text="", font=theme.font(11), text_color=c["muted"])
+        self.count.pack(side="right")
+        self.scroll = ctk.CTkScrollableFrame(self, corner_radius=12, fg_color=c["card"])
+        self.scroll.pack(fill="both", expand=True, padx=30, pady=(0, 8))
+        self.more_btn = ctk.CTkButton(
+            self, text="Daha fazla göster", fg_color=c["card_alt"], command=self._more
+        )
+        self.more_btn.pack(pady=(0, 18))
+        self.limit = 60
+
+    def _more(self) -> None:
+        self.limit += 60
+        self._populate()
+
+    def _populate(self) -> None:
+        for widget in self.scroll.winfo_children():
+            widget.destroy()
+        query = self.search.get().strip().lower()
+        selected_filter = self.filter.get()
+        rows = [
+            (vid, kind, date)
+            for vid, kind, date in self.app._versions
+            if (not query or query in vid.lower())
+            and (
+                selected_filter == "Tümü"
+                or (selected_filter == "Release" and kind == "release")
+                or (selected_filter == "Snapshot" and kind != "release")
+            )
+        ]
+        self.count.configure(text=f"{len(rows)} sürüm")
+        c = self.app.c
+        for index, (vid, kind, date) in enumerate(rows[: self.limit]):
+            row = ctk.CTkFrame(self.scroll, fg_color=c["card_alt"], corner_radius=10, height=48)
+            row.pack(fill="x", padx=4, pady=3)
+            row.pack_propagate(False)
+            ctk.CTkLabel(row, text=vid, font=theme.font(13, "bold"), text_color=c["text"]).pack(
+                side="left", padx=14
+            )
+            badge_color = c["success"] if kind == "release" else c["warning"]
+            ctk.CTkLabel(row, text="RELEASE" if kind == "release" else "SNAPSHOT",
+                         font=theme.font(9, "bold"), text_color=badge_color).pack(side="left", padx=8)
+            ctk.CTkLabel(row, text=(date or "")[:10], font=theme.font(10),
+                         text_color=c["muted"]).pack(side="left")
+            installed = Installer(self.app.paths).is_installed(vid)
+            ctk.CTkButton(
+                row,
+                text="Kurulu" if installed else "Kur",
+                width=80,
+                height=28,
+                fg_color=c["success"] if installed else c["accent"],
+                state="disabled" if installed else "normal",
+                command=lambda version=vid: self.app.install(version, done=lambda _: self._populate()),
+            ).pack(side="right", padx=12)
+        self.more_btn.configure(state="normal" if len(rows) > self.limit else "disabled")
+
+    def refresh(self) -> None:
+        self._populate()
+
+
+class AccountPage(Page):
+    def build(self) -> None:
+        c = self.app.c
+        self.heading("Hesap", "Microsoft oturumun ve Minecraft lisansın")
+        self.card = ctk.CTkFrame(self, corner_radius=16, fg_color=c["card"], border_width=1,
+                                 border_color=c["border"])
+        self.card.pack(fill="x", padx=30, pady=(22, 12))
+        self.card.grid_columnconfigure(1, weight=1)
+        self.rows: dict[str, ctk.CTkLabel] = {}
+        for index, key in enumerate(("Oyuncu adı", "UUID", "XUID", "Oturum", "Client ID")):
+            ctk.CTkLabel(self.card, text=key, font=theme.font(11), text_color=c["muted"]).grid(
+                row=index, column=0, sticky="w", padx=20, pady=12
+            )
+            value = ctk.CTkLabel(self.card, text="—", font=theme.font(12, "bold"), text_color=c["text"])
+            value.grid(row=index, column=1, sticky="w", pady=12)
+            self.rows[key] = value
+
+        buttons = ctk.CTkFrame(self, fg_color="transparent")
+        buttons.pack(anchor="w", padx=30)
+        self.login_btn = ctk.CTkButton(buttons, text="Microsoft ile Giriş Yap", command=lambda: self.app.login(self.refresh))
+        self.login_btn.pack(side="left")
+        ctk.CTkButton(buttons, text="Çıkış Yap", fg_color=c["card_alt"],
+                      command=lambda: (self.app.logout(), self.refresh())).pack(side="left", padx=10)
+        ctk.CTkLabel(
+            self,
+            text="Giriş için kendi Azure/Entra uygulama kaydının Client ID'si gerekir.\n"
+                 "Ayarlar veya SCOMMUNITY_MSA_CLIENT_ID ortam değişkeni kullanılabilir.",
+            font=theme.font(11), text_color=c["muted"], justify="left",
+        ).pack(anchor="w", padx=30, pady=16)
+
+    def refresh(self) -> None:
+        profile = self.app._profile or self.app.auth().profile
+        client_id = self.app.settings.resolved_client_id()
+        values = {
+            "Oyuncu adı": profile.name if profile else "—",
+            "UUID": profile.uuid if profile else "—",
+            "XUID": (profile.xuid or "—") if profile else "—",
+            "Oturum": "Geçerli" if self.app.auth().current() else "Yok / süresi dolmuş",
+            "Client ID": (client_id[:8] + "…" + client_id[-4:]) if len(client_id) > 14 else (client_id or "Ayarlanmadı"),
+        }
+        for key, label in self.rows.items():
+            label.configure(text=values[key])
+        self.login_btn.configure(text="Yeniden Giriş Yap" if profile else "Microsoft ile Giriş Yap")
+
+
+class SettingsPage(Page):
+    def build(self) -> None:
+        c = self.app.c
+        s = self.app.settings
+        self.heading("Ayarlar", "Launcher tercihleri")
+        card = ctk.CTkScrollableFrame(self, corner_radius=16, fg_color=c["card"])
+        card.pack(fill="both", expand=True, padx=30, pady=(20, 10))
+
+        ctk.CTkLabel(card, text="Görünüm", font=theme.font(13, "bold"), text_color=c["text"]).pack(anchor="w", pady=(8, 6))
+        self.appearance = ctk.CTkSegmentedButton(card, values=["Dark", "Light"], command=self.app.apply_appearance)
+        self.appearance.set(s.appearance if s.appearance in ("Dark", "Light") else "Dark")
+        self.appearance.pack(anchor="w")
+
+        ctk.CTkLabel(card, text="Bellek (MB)", font=theme.font(13, "bold"), text_color=c["text"]).pack(anchor="w", pady=(18, 4))
+        self.memory_label = ctk.CTkLabel(card, text=str(s.memory_mb), font=theme.font(12), text_color=c["accent"])
+        self.memory_label.pack(anchor="w")
+        self.memory = ctk.CTkSlider(card, from_=512, to=16384, number_of_steps=63, command=self._memory_changed)
+        self.memory.set(s.memory_mb)
+        self.memory.pack(fill="x", pady=6)
+
+        ctk.CTkLabel(card, text="Pencere boyutu", font=theme.font(13, "bold"), text_color=c["text"]).pack(anchor="w", pady=(18, 6))
+        sizes = ctk.CTkFrame(card, fg_color="transparent")
+        sizes.pack(anchor="w")
+        self.width = ctk.CTkEntry(sizes, width=100, placeholder_text="Genişlik")
+        self.width.insert(0, str(s.width))
+        self.width.pack(side="left")
+        self.height = ctk.CTkEntry(sizes, width=100, placeholder_text="Yükseklik")
+        self.height.insert(0, str(s.height))
+        self.height.pack(side="left", padx=8)
+        self.fullscreen = ctk.CTkSwitch(card, text="Tam ekran başlat")
+        if s.fullscreen:
+            self.fullscreen.select()
+        self.fullscreen.pack(anchor="w", pady=12)
+
+        ctk.CTkLabel(card, text="Java yolu", font=theme.font(13, "bold"), text_color=c["text"]).pack(anchor="w", pady=(10, 6))
+        java_row = ctk.CTkFrame(card, fg_color="transparent")
+        java_row.pack(fill="x")
+        self.java_path = ctk.CTkEntry(java_row, placeholder_text="java")
+        self.java_path.insert(0, s.java_path)
+        self.java_path.pack(side="left", fill="x", expand=True)
+        ctk.CTkButton(java_row, text="Seç", width=70, fg_color=c["card_alt"],
+                      command=self._browse).pack(side="left", padx=8)
+
+        ctk.CTkLabel(card, text="Sürüm tipi etiketi", font=theme.font(13, "bold"), text_color=c["text"]).pack(anchor="w", pady=(18, 6))
+        self.version_type = ctk.CTkEntry(card, width=240)
+        self.version_type.insert(0, s.version_type)
+        self.version_type.pack(anchor="w")
+
+        ctk.CTkButton(card, text="Ayarları Kaydet", height=38, command=self._save).pack(anchor="w", pady=(22, 6))
+        ctk.CTkButton(card, text="Veri klasörünü aç", fg_color=c["card_alt"],
+                      command=lambda: self.app.open_folder(self.app.paths.root)).pack(anchor="w", pady=4)
+
+    def _memory_changed(self, value: float) -> None:
+        self.memory_label.configure(text=str(int(value)))
+
+    def _browse(self) -> None:
+        selected = self.app.browse_java()
+        if selected:
+            self.java_path.delete(0, "end")
+            self.java_path.insert(0, selected)
+
+    def _save(self) -> None:
+        s = self.app.settings
+        try:
+            s.memory_mb = max(512, min(int(self.memory.get()), 16384))
+            s.width = int(self.width.get() or 1280)
+            s.height = int(self.height.get() or 720)
+        except ValueError:
+            self.app.toast("Sayısal alanlarda geçersiz değer.", "error")
+            return
+        s.fullscreen = bool(self.fullscreen.get())
+        s.java_path = self.java_path.get().strip() or "java"
+        s.version_type = self.version_type.get().strip() or "SCommunity"
+        save_settings(self.app.paths, s)
+        self.app.toast("Ayarlar kaydedildi.", "success")
+        self.refresh()
+
+    def refresh(self) -> None:
+        pass
+
+
+class AboutPage(Page):
+    def build(self) -> None:
+        c = self.app.c
+        self.heading("Hakkında", "SCommunity Client")
+        card = ctk.CTkFrame(self, corner_radius=16, fg_color=c["card"], border_width=1,
+                            border_color=c["border"])
+        card.pack(fill="x", padx=30, pady=(22, 10))
+        ctk.CTkLabel(card, text=f"SCommunity Client v{APP_VERSION}", font=theme.font(20, "bold"),
+                     text_color=c["text"]).pack(anchor="w", padx=20, pady=(18, 4))
+        ctk.CTkLabel(
+            card,
+            text="Resmi Mojang servislerinden sürüm indiren, Microsoft hesabıyla giriş yapan\n"
+                 "bağımsız ve açık kaynaklı bir Minecraft Java Edition launcher'ı.\n\n"
+                 "Mojang Studios ve Microsoft ile bağlantısı yoktur. Minecraft markası Mojang'e aittir.",
+            font=theme.font(12), text_color=c["muted"], justify="left",
+        ).pack(anchor="w", padx=20, pady=(0, 18))
+
+        buttons = ctk.CTkFrame(self, fg_color="transparent")
+        buttons.pack(anchor="w", padx=30)
+        ctk.CTkButton(buttons, text="GitHub", command=lambda: webbrowser.open(
+            "https://github.com/yasokomasuka-blip/SCOMMUNITY-CLIENT")).pack(side="left")
+        ctk.CTkButton(buttons, text="Oyun klasörü", fg_color=c["card_alt"],
+                      command=lambda: self.app.open_folder(self.app.paths.game_dir)).pack(side="left", padx=8)
+        ctk.CTkButton(buttons, text="Veri klasörü", fg_color=c["card_alt"],
+                      command=lambda: self.app.open_folder(self.app.paths.root)).pack(side="left")
