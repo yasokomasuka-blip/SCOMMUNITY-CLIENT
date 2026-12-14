@@ -2,6 +2,14 @@
 
 Tüm sürümler kademeli olarak yayınlanır. En yenisi en üstte.
 
+## [0.5.0] — 2026-12-14
+
+### Eklendi
+- Klavye kısayolları: `Ctrl+L` giriş, `Ctrl+I` kurulum, `Ctrl+Enter` oynat, `Ctrl+,` ayarlar, `F5` yenile.
+- Çıktı konsolunda metin arama ve seviye filtresi.
+- Ayarlara arayüz ölçeği kaydırıcısı ve bildirim aç/kapat.
+- Uygulama simgesi pencereye uygulandı; sürüm manifestosu için 24 saatlik önbellek süresi.
+
 ## [0.4.0] — 2026-12-14
 
 ### Eklendi

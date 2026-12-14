@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from dataclasses import dataclass
 from typing import Iterator
 
@@ -49,8 +50,10 @@ class VersionManifest:
         ]
 
 
-def load_manifest(paths: Paths) -> VersionManifest:
-    data = fetch_json_cached(MANIFEST_URL, paths.manifest_file)
+def load_manifest(paths: Paths, max_age: float = 86400) -> VersionManifest:
+    cache = paths.manifest_file
+    stale = not cache.is_file() or (time.time() - cache.stat().st_mtime) > max_age
+    data = fetch_json_cached(MANIFEST_URL, cache, force=stale)
     return VersionManifest(data)
 
 

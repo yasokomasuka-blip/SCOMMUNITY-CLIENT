@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import queue
 import shutil
+import sys
 import threading
 import time
 import webbrowser
+from pathlib import Path
 from typing import Callable
 
 import customtkinter as ctk
@@ -32,6 +34,14 @@ from .pages import (
     VersionsPage,
 )
 
+def resource_path(relative: str) -> Path:
+    """PyInstaller tek-dosya paketinde de çalışan kaynak yolu."""
+    bundle = getattr(sys, "_MEIPASS", None)
+    if bundle:
+        return Path(bundle) / relative
+    return Path(__file__).resolve().parents[3] / relative
+
+
 NAV = [
     ("dashboard", "Genel Bakış"),
     ("versions", "Sürümler"),
@@ -52,11 +62,17 @@ class App(ctk.CTk):
         mode = self.settings.appearance if self.settings.appearance in ("Dark", "Light") else "Dark"
         ctk.set_appearance_mode(mode)
         ctk.set_default_color_theme("blue")
+        ctk.set_widget_scaling(self.settings.ui_scale)
+        ctk.set_window_scaling(self.settings.ui_scale)
         self.c = theme.get(mode)
 
         self.title(f"SCommunity Client  ·  v{APP_VERSION}")
         self.geometry("1120x740")
         self.minsize(980, 660)
+        try:
+            self.iconbitmap(str(resource_path("assets/icon.ico")))
+        except Exception:  # noqa: BLE001
+            pass
 
         self.events: queue.Queue = queue.Queue()
         self._profile = None
@@ -68,8 +84,19 @@ class App(ctk.CTk):
         self.current_page = ""
 
         self._build_ui()
+        self._bind_shortcuts()
         self.after(80, self._drain_events)
         self._run_task(self._bootstrap, quiet=True)
+
+    def _bind_shortcuts(self) -> None:
+        self.bind("<Control-l>", lambda _: self.login(self.refresh_current))
+        self.bind("<Control-i>", lambda _: self.pages["dashboard"]._install_selected())
+        self.bind("<Control-Return>", lambda _: self.pages["dashboard"]._play_selected())
+        self.bind("<Control-comma>", lambda _: self.show("settings"))
+        self.bind("<F5>", lambda _: self.refresh_current())
+
+    def refresh_current(self) -> None:
+        self.pages[self.current_page].refresh()
 
     # ---------------- kurulum ----------------
     def _build_ui(self) -> None:
@@ -294,6 +321,8 @@ class App(ctk.CTk):
             dashboard.append_log(line, level)
 
     def toast(self, message: str, kind: str = "info") -> None:
+        if not self.settings.notifications:
+            return
         color = {
             "info": self.c["accent"],
             "success": self.c["success"],
@@ -441,6 +470,12 @@ class App(ctk.CTk):
         self.c = theme.get(mode)
         save_settings(self.paths, self.settings)
         self.toast("Tema güncellendi.", "success")
+
+    def apply_scale(self, value: float) -> None:
+        self.settings.ui_scale = round(float(value), 2)
+        ctk.set_widget_scaling(self.settings.ui_scale)
+        ctk.set_window_scaling(self.settings.ui_scale)
+        save_settings(self.paths, self.settings)
 
     def open_folder(self, folder=None) -> None:
         target = folder or self.paths.root

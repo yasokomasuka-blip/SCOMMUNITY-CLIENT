@@ -127,8 +127,18 @@ class DashboardPage(Page):
         bar = ctk.CTkFrame(log_card, fg_color="transparent")
         bar.grid(row=0, column=0, sticky="ew", padx=16, pady=(12, 4))
         ctk.CTkLabel(bar, text="Çıktı", font=theme.font(12, "bold"), text_color=c["text"]).pack(side="left")
+        self.log_search = ctk.CTkEntry(bar, placeholder_text="Ara...", width=150, height=26)
+        self.log_search.pack(side="right", padx=(0, 8))
+        self.log_search.bind("<KeyRelease>", lambda _: self._render_log())
+        self.log_filter = ctk.CTkComboBox(
+            bar, values=["Tümü", "Bilgi", "Başarı", "Uyarı", "Hata"], width=100, height=26,
+            command=lambda _: self._render_log(),
+        )
+        self.log_filter.set("Tümü")
+        self.log_filter.pack(side="right", padx=(0, 8))
         ctk.CTkButton(bar, text="Temizle", width=72, height=26, fg_color=c["card_alt"],
                       command=self._clear_log).pack(side="right")
+        self._lines: list[tuple[str, str]] = []
         self.logbox = ctk.CTkTextbox(log_card, fg_color=c["log_bg"], font=theme.mono(11),
                                      activate_scrollbars=True)
         self.logbox.grid(row=1, column=0, sticky="nsew", padx=16, pady=(4, 14))
@@ -172,13 +182,29 @@ class DashboardPage(Page):
             self.app.play(version)
 
     def _clear_log(self) -> None:
-        self.logbox.configure(state="normal")
-        self.logbox.delete("1.0", "end")
-        self.logbox.configure(state="disabled")
+        self._lines.clear()
+        self.app._log_lines.clear()
+        self._render_log()
 
     def append_log(self, line: str, level: str) -> None:
+        normalized = level if level in ("info", "success", "warning", "error", "debug") else "info"
+        self._lines.append((line, normalized))
+        if len(self._lines) > 500:
+            self._lines.pop(0)
+        self._render_log()
+
+    def _render_log(self) -> None:
+        mapping = {"Bilgi": "info", "Başarı": "success", "Uyarı": "warning", "Hata": "error"}
+        wanted = mapping.get(self.log_filter.get())
+        query = self.log_search.get().strip().lower()
         self.logbox.configure(state="normal")
-        self.logbox.insert("end", line + "\n", tags=(level if level in ("info", "success", "warning", "error", "debug") else "info",))
+        self.logbox.delete("1.0", "end")
+        for line, level in self._lines:
+            if wanted and level != wanted:
+                continue
+            if query and query not in line.lower():
+                continue
+            self.logbox.insert("end", line + "\n", tags=(level,))
         self.logbox.see("end")
         self.logbox.configure(state="disabled")
 
@@ -458,6 +484,20 @@ class SettingsPage(Page):
         self.appearance.set(s.appearance if s.appearance in ("Dark", "Light") else "Dark")
         self.appearance.pack(anchor="w")
 
+        ctk.CTkLabel(card, text="Arayüz ölçeği", font=theme.font(13, "bold"),
+                     text_color=c["text"]).pack(anchor="w", pady=(18, 4))
+        self.scale_label = ctk.CTkLabel(card, text=f"{s.ui_scale:.2f}", font=theme.font(11),
+                                        text_color=c["accent"])
+        self.scale_label.pack(anchor="w")
+        self.scale = ctk.CTkSlider(card, from_=0.8, to=1.4, number_of_steps=12,
+                                   command=self._scale_changed)
+        self.scale.set(s.ui_scale)
+        self.scale.pack(fill="x", pady=6)
+        self.notifications = ctk.CTkSwitch(card, text="Bildirimleri göster")
+        if s.notifications:
+            self.notifications.select()
+        self.notifications.pack(anchor="w", pady=8)
+
         ctk.CTkLabel(card, text="Bellek (MB)", font=theme.font(13, "bold"), text_color=c["text"]).pack(anchor="w", pady=(18, 4))
         self.memory_label = ctk.CTkLabel(card, text=str(s.memory_mb), font=theme.font(12), text_color=c["accent"])
         self.memory_label.pack(anchor="w")
@@ -508,6 +548,9 @@ class SettingsPage(Page):
     def _memory_changed(self, value: float) -> None:
         self.memory_label.configure(text=str(int(value)))
 
+    def _scale_changed(self, value: float) -> None:
+        self.scale_label.configure(text=f"{value:.2f}")
+
     def _browse(self) -> None:
         selected = self.app.browse_java()
         if selected:
@@ -526,6 +569,9 @@ class SettingsPage(Page):
         s.fullscreen = bool(self.fullscreen.get())
         s.java_path = self.java_path.get().strip() or "java"
         s.version_type = self.version_type.get().strip() or "SCommunity"
+        s.notifications = bool(self.notifications.get())
+        s.ui_scale = round(float(self.scale.get()), 2)
+        self.app.apply_scale(s.ui_scale)
         save_settings(self.app.paths, s)
         self.app.toast("Ayarlar kaydedildi.", "success")
         self.refresh()

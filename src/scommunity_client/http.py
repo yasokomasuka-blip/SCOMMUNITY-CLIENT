@@ -40,7 +40,7 @@ def request(
     data: bytes | None = None
     request_headers = dict(headers or {})
     request_headers.setdefault("Accept", "application/json")
-    request_headers.setdefault("User-Agent", "SCommunityClient/0.4")
+    request_headers.setdefault("User-Agent", "SCommunityClient/0.5")
 
     if form is not None:
         data = urllib.parse.urlencode(form).encode("utf-8")
@@ -118,7 +118,7 @@ def download(
     for attempt in range(3):
         try:
             req = urllib.request.Request(
-                url, headers={"User-Agent": "SCommunityClient/0.4"}
+                url, headers={"User-Agent": "SCommunityClient/0.5"}
             )
             with urllib.request.urlopen(req, timeout=timeout) as response:
                 total = int(response.headers.get("Content-Length") or 0)
@@ -147,10 +147,10 @@ def download(
 
 
 def fetch_json_cached(
-    url: str, dest: Path, *, sha1: str | None = None, timeout: float = 30.0
+    url: str, dest: Path, *, sha1: str | None = None, timeout: float = 30.0, force: bool = False
 ) -> dict:
     dest.parent.mkdir(parents=True, exist_ok=True)
-    if dest.is_file():
+    if dest.is_file() and not force:
         try:
             return json.loads(dest.read_text(encoding="utf-8"))
         except (OSError, ValueError):
