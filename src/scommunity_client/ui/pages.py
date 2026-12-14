@@ -667,6 +667,81 @@ class DiagnosticsPage(Page):
                          wraplength=620, justify="left").pack(side="left", fill="x", expand=True)
 
 
+class PacksPage(Page):
+    def build(self) -> None:
+        c = self.app.c
+        self.heading(
+            "Paketler", t("packs.subtitle", self.app.lang), "packs.title", "packs.subtitle"
+        )
+        controls = ctk.CTkFrame(self, fg_color="transparent")
+        controls.pack(fill="x", padx=30, pady=(20, 8))
+        self.kind = ctk.CTkSegmentedButton(controls, values=["shader", "resourcepack"],
+                                          command=lambda _: self.refresh())
+        self.kind.set("shader")
+        self.kind.pack(side="left")
+        ctk.CTkButton(controls, text="Dosya Ekle", command=self._add).pack(side="left", padx=8)
+        ctk.CTkButton(controls, text="Klasör", fg_color=c["card_alt"],
+                      command=lambda: self.app.pack_manager().open(self.kind.get())).pack(side="left")
+        url_row = ctk.CTkFrame(self, fg_color="transparent")
+        url_row.pack(fill="x", padx=30, pady=(4, 8))
+        self.url = ctk.CTkEntry(url_row, placeholder_text="Doğrudan .zip/.jar bağlantısı", width=420)
+        self.url.pack(side="left")
+        ctk.CTkButton(url_row, text="İndir", command=self._download).pack(side="left", padx=8)
+        self.scroll = ctk.CTkScrollableFrame(self, corner_radius=12, fg_color=c["card"])
+        self.scroll.pack(fill="both", expand=True, padx=30, pady=(0, 22))
+
+    def _add(self) -> None:
+        path = filedialog.askopenfilename(filetypes=[("Paket", "*.zip *.jar")])
+        if not path:
+            return
+        try:
+            name = self.app.pack_manager().add(self.kind.get(), path)
+            self.app.toast(f"Eklendi: {name}", "success")
+        except ValueError as exc:
+            self.app.toast(str(exc), "error")
+        self.refresh()
+
+    def _download(self) -> None:
+        url = self.url.get().strip()
+        if not url:
+            return
+        from ..http import download
+
+        filename = url.split("?")[0].rsplit("/", 1)[-1]
+        if not filename.endswith((".zip", ".jar")):
+            filename += ".zip"
+        try:
+            download(url, self.app.pack_manager().folder(self.kind.get()) / filename)
+            self.app.toast(f"İndirildi: {filename}", "success")
+        except Exception as exc:  # noqa: BLE001
+            self.app.toast(f"İndirme hatası: {exc}", "error")
+        self.refresh()
+
+    def refresh(self) -> None:
+        for widget in self.scroll.winfo_children():
+            widget.destroy()
+        c = self.app.c
+        packs = self.app.pack_manager().list(self.kind.get())
+        if not packs:
+            ctk.CTkLabel(self.scroll, text="Paket yok.", font=theme.font(12),
+                         text_color=c["muted"]).pack(pady=30)
+            return
+        for name, enabled in packs:
+            row = ctk.CTkFrame(self.scroll, fg_color=c["card_alt"], corner_radius=8, height=46)
+            row.pack(fill="x", padx=4, pady=3)
+            row.pack_propagate(False)
+            ctk.CTkLabel(row, text=name.replace(".disabled", ""), font=theme.font(12),
+                         text_color=c["text"]).pack(side="left", padx=12)
+            ctk.CTkLabel(row, text="AÇIK" if enabled else "KAPALI", font=theme.font(9, "bold"),
+                         text_color=c["success"] if enabled else c["muted"]).pack(side="left", padx=6)
+            ctk.CTkButton(row, text="Aç/Kapat", width=70, height=26, fg_color=c["accent"],
+                          command=lambda n=name: (self.app.pack_manager().toggle(self.kind.get(), n), self.refresh())
+                          ).pack(side="right", padx=6)
+            ctk.CTkButton(row, text="Sil", width=50, height=26, fg_color=c["danger"],
+                          command=lambda n=name: (self.app.pack_manager().remove(self.kind.get(), n), self.refresh())
+                          ).pack(side="right")
+
+
 class DiscoverPage(Page):
     def build(self) -> None:
         c = self.app.c

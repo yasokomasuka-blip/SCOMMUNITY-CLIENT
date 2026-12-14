@@ -2,6 +2,12 @@
 
 Tüm sürümler kademeli olarak yayınlanır. En yenisi en üstte.
 
+## [0.8.0] — 2026-12-14
+
+### Eklendi
+- **Paketler** sayfası: shader ve resource pack ekleme, silme, aç/kapat, klasör açma ve URL'den indirme.
+- `packs.py` modülü.
+
 ## [0.7.0] — 2026-12-14
 
 ### Eklendi

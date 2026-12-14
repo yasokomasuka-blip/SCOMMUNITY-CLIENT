@@ -34,6 +34,7 @@ from ..loaders import (
     quilt_loaders,
 )
 from ..modrinth import download_modrinth, search_curseforge, search_modrinth
+from ..packs import PackManager
 from ..metadata import load_manifest, load_version
 from ..mods import ModManager
 from ..updater import check_latest
@@ -46,6 +47,7 @@ from .pages import (
     DiscoverPage,
     LoadersPage,
     ModsPage,
+    PacksPage,
     SettingsPage,
     VersionsPage,
 )
@@ -63,6 +65,7 @@ NAV = [
     ("versions", "nav.versions"),
     ("mods", "nav.mods"),
     ("discover", "nav.discover"),
+    ("packs", "nav.packs"),
     ("account", "nav.account"),
     ("settings", "nav.settings"),
     ("diagnostics", "nav.diagnostics"),
@@ -125,7 +128,7 @@ class App(ctk.CTk):
         sidebar = ctk.CTkFrame(self, width=232, corner_radius=0, fg_color=self.c["sidebar"])
         sidebar.grid(row=0, column=0, sticky="nsw")
         sidebar.grid_propagate(False)
-        sidebar.grid_rowconfigure(11, weight=1)
+        sidebar.grid_rowconfigure(12, weight=1)
 
         brand = ctk.CTkFrame(sidebar, fg_color="transparent")
         brand.grid(row=0, column=0, sticky="ew", padx=20, pady=(26, 22))
@@ -170,7 +173,7 @@ class App(ctk.CTk):
             font=theme.font(10),
             text_color=self.c["muted"],
             justify="left",
-        ).grid(row=11, column=0, sticky="sw", padx=22, pady=(0, 22))
+        ).grid(row=12, column=0, sticky="sw", padx=22, pady=(0, 22))
 
         main = ctk.CTkFrame(self, corner_radius=0, fg_color=self.c["bg"])
         main.grid(row=0, column=1, sticky="nsew")
@@ -182,6 +185,7 @@ class App(ctk.CTk):
             "versions": VersionsPage(main, self),
             "mods": ModsPage(main, self),
             "discover": DiscoverPage(main, self),
+            "packs": PacksPage(main, self),
             "account": AccountPage(main, self),
             "settings": SettingsPage(main, self),
             "diagnostics": DiagnosticsPage(main, self),
@@ -545,6 +549,9 @@ class App(ctk.CTk):
 
     def mod_manager(self) -> ModManager:
         return ModManager(self.paths.game_dir)
+
+    def pack_manager(self) -> PackManager:
+        return PackManager(self.paths.game_dir)
 
     def play(self, version: str) -> None:
         if self._game_running:

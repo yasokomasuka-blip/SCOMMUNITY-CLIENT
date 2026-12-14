@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 APP_NAME = "SCommunity Client"
-APP_VERSION = "0.7.0"
+APP_VERSION = "0.8.0"
 CLIENT_ID_ENV = "SCOMMUNITY_MSA_CLIENT_ID"
 HOME_ENV = "SCOMMUNITY_HOME"
 
