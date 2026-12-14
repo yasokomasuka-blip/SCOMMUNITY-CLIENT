@@ -10,7 +10,9 @@ import customtkinter as ctk
 
 from ..config import APP_VERSION, save_settings
 from ..diagnostics import collect as collect_diagnostics
+from ..i18n import t
 from ..installer import Installer
+from ..loaders import MOD_SOURCES
 from . import theme
 
 if TYPE_CHECKING:
@@ -32,13 +34,22 @@ class Page(ctk.CTkFrame):
     def refresh(self) -> None:
         pass
 
-    def heading(self, title: str, subtitle: str) -> None:
-        ctk.CTkLabel(self, text=title, font=theme.font(24, "bold"), text_color=self.app.c["text"]).pack(
-            anchor="w", padx=30, pady=(26, 2)
+    def heading(self, title: str, subtitle: str, title_key: str = "", subtitle_key: str = "") -> None:
+        self._title_key = title_key
+        self._subtitle_key = subtitle_key
+        self._title_label = ctk.CTkLabel(
+            self, text=title, font=theme.font(24, "bold"), text_color=self.app.c["text"]
         )
-        ctk.CTkLabel(self, text=subtitle, font=theme.font(12), text_color=self.app.c["muted"]).pack(
-            anchor="w", padx=30
+        self._title_label.pack(anchor="w", padx=30, pady=(26, 2))
+        self._subtitle_label = ctk.CTkLabel(
+            self, text=subtitle, font=theme.font(12), text_color=self.app.c["muted"]
         )
+        self._subtitle_label.pack(anchor="w", padx=30)
+
+    def apply_language(self, language: str) -> None:
+        if self._title_key:
+            self._title_label.configure(text=t(self._title_key, language))
+            self._subtitle_label.configure(text=t(self._subtitle_key, language))
 
 
 class DashboardPage(Page):
@@ -50,9 +61,10 @@ class DashboardPage(Page):
 
         header = ctk.CTkFrame(self, fg_color="transparent")
         header.grid(row=0, column=0, columnspan=2, sticky="ew", padx=30, pady=(22, 12))
-        ctk.CTkLabel(
-            header, text="Genel Bakış", font=theme.font(24, "bold"), text_color=c["text"]
-        ).pack(side="left")
+        self.dash_title = ctk.CTkLabel(
+            header, text=t("dashboard.title", self.app.lang), font=theme.font(24, "bold"), text_color=c["text"]
+        )
+        self.dash_title.pack(side="left")
         self.clock = ctk.CTkLabel(header, text="", font=theme.font(11), text_color=c["muted"])
         self.clock.pack(side="right")
 
@@ -94,7 +106,8 @@ class DashboardPage(Page):
                                           text_color=c["muted"])
         self.account_state.pack(anchor="w", pady=(4, 0))
         self.login_btn = ctk.CTkButton(
-            self.account_card, text="Giriş Yap", height=34, command=lambda: self.app.login(self.refresh)
+            self.account_card, text=t("dashboard.login", self.app.lang), height=34,
+            command=lambda: self.app.login(self.refresh)
         )
         self.login_btn.grid(row=1, column=0, columnspan=2, sticky="ew", padx=18, pady=(8, 18))
         self.account_card.grid_columnconfigure(1, weight=1)
@@ -109,12 +122,13 @@ class DashboardPage(Page):
         self.install_state = ctk.CTkLabel(launch_card, text="Kurulum durumu bilinmiyor",
                                           font=theme.font(11), text_color=c["muted"])
         self.install_state.pack(anchor="w", padx=18, pady=(8, 0))
-        ctk.CTkButton(
-            launch_card, text="Kur / Güncelle", height=32, fg_color=c["card_alt"],
+        self.install_btn = ctk.CTkButton(
+            launch_card, text=t("dashboard.install", self.app.lang), height=32, fg_color=c["card_alt"],
             command=self._install_selected,
-        ).pack(anchor="w", padx=18, pady=(10, 0))
+        )
+        self.install_btn.pack(anchor="w", padx=18, pady=(10, 0))
         self.play_btn = ctk.CTkButton(
-            launch_card, text="OYUNAT", height=54, font=theme.font(17, "bold"),
+            launch_card, text=t("dashboard.play", self.app.lang), height=54, font=theme.font(17, "bold"),
             corner_radius=12, command=self._play_selected,
         )
         self.play_btn.pack(fill="x", padx=18, pady=(14, 18))
@@ -126,7 +140,10 @@ class DashboardPage(Page):
         log_card.grid_rowconfigure(1, weight=1)
         bar = ctk.CTkFrame(log_card, fg_color="transparent")
         bar.grid(row=0, column=0, sticky="ew", padx=16, pady=(12, 4))
-        ctk.CTkLabel(bar, text="Çıktı", font=theme.font(12, "bold"), text_color=c["text"]).pack(side="left")
+        self.output_label = ctk.CTkLabel(
+            bar, text=t("dashboard.output", self.app.lang), font=theme.font(12, "bold"), text_color=c["text"]
+        )
+        self.output_label.pack(side="left")
         self.log_search = ctk.CTkEntry(bar, placeholder_text="Ara...", width=150, height=26)
         self.log_search.pack(side="right", padx=(0, 8))
         self.log_search.bind("<KeyRelease>", lambda _: self._render_log())
@@ -136,8 +153,11 @@ class DashboardPage(Page):
         )
         self.log_filter.set("Tümü")
         self.log_filter.pack(side="right", padx=(0, 8))
-        ctk.CTkButton(bar, text="Temizle", width=72, height=26, fg_color=c["card_alt"],
-                      command=self._clear_log).pack(side="right")
+        self.clear_btn = ctk.CTkButton(
+            bar, text=t("dashboard.clear", self.app.lang), width=72, height=26,
+            fg_color=c["card_alt"], command=self._clear_log
+        )
+        self.clear_btn.pack(side="right")
         self._lines: list[tuple[str, str]] = []
         self.logbox = ctk.CTkTextbox(log_card, fg_color=c["log_bg"], font=theme.mono(11),
                                      activate_scrollbars=True)
@@ -208,6 +228,14 @@ class DashboardPage(Page):
         self.logbox.see("end")
         self.logbox.configure(state="disabled")
 
+    def apply_language(self, language: str) -> None:
+        self.dash_title.configure(text=t("dashboard.title", language))
+        self.play_btn.configure(text=t("dashboard.play", language))
+        self.install_btn.configure(text=t("dashboard.install", language))
+        self.output_label.configure(text=t("dashboard.output", language))
+        self.clear_btn.configure(text=t("dashboard.clear", language))
+        self.refresh()
+
     def refresh(self) -> None:
         c = self.app.c
         profile = self.app._profile or self.app.auth().profile
@@ -232,22 +260,27 @@ class DashboardPage(Page):
             self.avatar.configure(text=profile.name[:1].upper(), fg_color=c["accent"])
             self.account_name.configure(text=profile.name)
             self.account_uuid.configure(text=profile.uuid)
-            self.account_state.configure(text="● Giriş yapıldı", text_color=c["success"])
-            self.login_btn.configure(text="Çıkış Yap", command=self.app.logout)
+            self.account_state.configure(
+                text="● Çevrimdışı mod" if profile.offline else "● Giriş yapıldı",
+                text_color=c["warning"] if profile.offline else c["success"],
+            )
+            self.login_btn.configure(text=t("dashboard.logout", self.app.lang), command=self.app.logout)
             self.stat_account.configure(text=profile.name[:12])
         else:
             self.avatar.configure(text="?", fg_color=c["card_alt"])
             self.account_name.configure(text="Giriş yapılmadı")
             self.account_uuid.configure(text="Microsoft hesabınla giriş yap")
             self.account_state.configure(text="● Çevrimdışı", text_color=c["muted"])
-            self.login_btn.configure(text="Giriş Yap", command=lambda: self.app.login(self.refresh))
+            self.login_btn.configure(
+                text=t("dashboard.login", self.app.lang), command=lambda: self.app.login(self.refresh)
+            )
             self.stat_account.configure(text="Giriş yok")
 
 
 class VersionsPage(Page):
     def build(self) -> None:
         c = self.app.c
-        self.heading("Sürümler", "Mojang'in resmi sürüm listesi · isteğini kur")
+        self.heading("Sürümler", t("versions.subtitle", self.app.lang), "versions.title", "versions.subtitle")
         controls = ctk.CTkFrame(self, fg_color="transparent")
         controls.pack(fill="x", padx=30, pady=(20, 10))
         self.search = ctk.CTkEntry(controls, placeholder_text="Sürüm ara (ör. 1.21.4)", width=260)
@@ -326,7 +359,7 @@ class VersionsPage(Page):
 class ModsPage(Page):
     def build(self) -> None:
         c = self.app.c
-        self.heading("Modlar", "Oyun klasöründeki .jar modlarını yönet")
+        self.heading("Modlar", t("mods.subtitle", self.app.lang), "mods.title", "mods.subtitle")
         controls = ctk.CTkFrame(self, fg_color="transparent")
         controls.pack(fill="x", padx=30, pady=(20, 10))
         ctk.CTkButton(controls, text="Mod Ekle", command=self._add).pack(side="left")
@@ -397,7 +430,7 @@ class ModsPage(Page):
 class AccountPage(Page):
     def build(self) -> None:
         c = self.app.c
-        self.heading("Hesap", "Microsoft oturumun ve Minecraft lisansın")
+        self.heading("Hesap", t("account.subtitle", self.app.lang), "account.title", "account.subtitle")
         self.card = ctk.CTkFrame(self, corner_radius=16, fg_color=c["card"], border_width=1,
                                  border_color=c["border"])
         self.card.pack(fill="x", padx=30, pady=(22, 12))
@@ -423,6 +456,18 @@ class AccountPage(Page):
                  "Ayarlar veya SCOMMUNITY_MSA_CLIENT_ID ortam değişkeni kullanılabilir.",
             font=theme.font(11), text_color=c["muted"], justify="left",
         ).pack(anchor="w", padx=30, pady=16)
+
+        ctk.CTkLabel(self, text="Çevrimdışı Mod", font=theme.font(13, "bold"),
+                     text_color=c["text"]).pack(anchor="w", padx=30)
+        offline_row = ctk.CTkFrame(self, fg_color="transparent")
+        offline_row.pack(anchor="w", padx=30, pady=8)
+        self.offline_name = ctk.CTkEntry(offline_row, placeholder_text="Oyuncu adı", width=180)
+        self.offline_name.pack(side="left")
+        ctk.CTkButton(offline_row, text="Çevrimdışı Gir", fg_color=c["warning"],
+                      command=lambda: self.app.login_offline(self.offline_name.get(), self.refresh)
+                      ).pack(side="left", padx=8)
+        ctk.CTkLabel(self, text="Yalnızca tek oyunculu ve çevrimdışı sunucular için. Resmi sunucular çalışmaz.",
+                     font=theme.font(10), text_color=c["muted"]).pack(anchor="w", padx=30)
 
         ctk.CTkLabel(self, text="Kayıtlı Hesaplar", font=theme.font(14, "bold"),
                      text_color=c["text"]).pack(anchor="w", padx=30, pady=(6, 8))
@@ -462,7 +507,10 @@ class AccountPage(Page):
             "Oyuncu adı": profile.name if profile else "—",
             "UUID": profile.uuid if profile else "—",
             "XUID": (profile.xuid or "—") if profile else "—",
-            "Oturum": "Geçerli" if self.app.auth().current() else "Yok / süresi dolmuş",
+            "Oturum": (
+                "Çevrimdışı mod" if profile and profile.offline
+                else ("Geçerli" if self.app.auth().current() else "Yok / süresi dolmuş")
+            ),
             "Client ID": (client_id[:8] + "…" + client_id[-4:]) if len(client_id) > 14 else (client_id or "Ayarlanmadı"),
         }
         for key, label in self.rows.items():
@@ -475,7 +523,7 @@ class SettingsPage(Page):
     def build(self) -> None:
         c = self.app.c
         s = self.app.settings
-        self.heading("Ayarlar", "Launcher tercihleri")
+        self.heading("Ayarlar", t("settings.subtitle", self.app.lang), "settings.title", "settings.subtitle")
         card = ctk.CTkScrollableFrame(self, corner_radius=16, fg_color=c["card"])
         card.pack(fill="both", expand=True, padx=30, pady=(20, 10))
 
@@ -483,6 +531,12 @@ class SettingsPage(Page):
         self.appearance = ctk.CTkSegmentedButton(card, values=["Dark", "Light"], command=self.app.apply_appearance)
         self.appearance.set(s.appearance if s.appearance in ("Dark", "Light") else "Dark")
         self.appearance.pack(anchor="w")
+
+        ctk.CTkLabel(card, text="Dil / Language", font=theme.font(13, "bold"),
+                     text_color=c["text"]).pack(anchor="w", pady=(16, 6))
+        self.language = ctk.CTkSegmentedButton(card, values=["tr", "en"], command=self.app.apply_language)
+        self.language.set(self.app.lang)
+        self.language.pack(anchor="w")
 
         ctk.CTkLabel(card, text="Arayüz ölçeği", font=theme.font(13, "bold"),
                      text_color=c["text"]).pack(anchor="w", pady=(18, 4))
@@ -570,6 +624,7 @@ class SettingsPage(Page):
         s.java_path = self.java_path.get().strip() or "java"
         s.version_type = self.version_type.get().strip() or "SCommunity"
         s.notifications = bool(self.notifications.get())
+        s.language = self.language.get()
         s.ui_scale = round(float(self.scale.get()), 2)
         self.app.apply_scale(s.ui_scale)
         save_settings(self.app.paths, s)
@@ -583,7 +638,7 @@ class SettingsPage(Page):
 class DiagnosticsPage(Page):
     def build(self) -> None:
         c = self.app.c
-        self.heading("Tanılama", "Ortam ve kurulum durumu")
+        self.heading("Tanılama", t("diagnostics.subtitle", self.app.lang), "diagnostics.title", "diagnostics.subtitle")
         bar = ctk.CTkFrame(self, fg_color="transparent")
         bar.pack(fill="x", padx=30, pady=(20, 8))
         ctk.CTkButton(bar, text="Yenile", command=self.refresh).pack(side="left")
@@ -605,10 +660,94 @@ class DiagnosticsPage(Page):
                          wraplength=620, justify="left").pack(side="left", fill="x", expand=True)
 
 
+class LoadersPage(Page):
+    def build(self) -> None:
+        c = self.app.c
+        self.heading(
+            "Yükleyiciler", t("loaders.subtitle", self.app.lang),
+            "loaders.title", "loaders.subtitle",
+        )
+        top = ctk.CTkFrame(self, fg_color="transparent")
+        top.pack(fill="x", padx=30, pady=(20, 10))
+        ctk.CTkLabel(top, text=t("loaders.mc", self.app.lang), font=theme.font(12),
+                     text_color=c["muted"]).pack(side="left")
+        self.mc_box = ctk.CTkComboBox(top, values=["1.21.4"], width=160)
+        self.mc_box.set(self.app.settings.selected_version or "1.21.4")
+        self.mc_box.pack(side="left", padx=10)
+        ctk.CTkButton(top, text="Tara", width=90, command=self._scan).pack(side="left")
+
+        grid = ctk.CTkFrame(self, fg_color="transparent")
+        grid.pack(fill="both", expand=True, padx=30)
+        grid.columnconfigure(0, weight=1)
+        grid.columnconfigure(1, weight=1)
+        self.fabric_box = self._card(grid, "Fabric", 0, 0, lambda: self.app.install_fabric(
+            self._mc(), self.fabric_box.get()))
+        self.forge_box = self._card(grid, "Forge", 0, 1, lambda: self.app.install_forge(
+            self._mc(), self.forge_box.get()))
+        self.neo_box = self._card(grid, "NeoForge", 1, 0, lambda: self.app.install_neoforge(
+            self._mc(), self.neo_box.get()))
+        self.quilt_box = self._card(grid, "Quilt", 1, 1, lambda: self.app.install_quilt(
+            self._mc(), self.quilt_box.get()))
+
+        sources = ctk.CTkFrame(self, fg_color="transparent")
+        sources.pack(fill="x", padx=30, pady=(14, 20))
+        ctk.CTkLabel(sources, text=t("loaders.sources", self.app.lang),
+                     font=theme.font(12, "bold"), text_color=c["text"]).pack(anchor="w")
+        row = ctk.CTkFrame(sources, fg_color="transparent")
+        row.pack(anchor="w", pady=8)
+        for name, url in MOD_SOURCES:
+            ctk.CTkButton(row, text=name, fg_color=c["card_alt"], width=110,
+                          command=lambda link=url: webbrowser.open(link)).pack(side="left", padx=(0, 8))
+        ctk.CTkLabel(sources, text="Modları yalnızca resmi kaynaklardan indir; dosyaları doğrula.",
+                     font=theme.font(10), text_color=c["muted"]).pack(anchor="w")
+
+    def _card(self, master, title: str, row: int, column: int, action) -> ctk.CTkComboBox:
+        c = self.app.c
+        card = ctk.CTkFrame(master, fg_color=c["card"], corner_radius=14, border_width=1,
+                            border_color=c["border"])
+        card.grid(row=row, column=column, sticky="nsew", padx=(0, 12) if column == 0 else (12, 0),
+                  pady=(0, 12))
+        ctk.CTkLabel(card, text=title, font=theme.font(16, "bold"),
+                     text_color=c["text"]).pack(anchor="w", padx=16, pady=(14, 6))
+        box = ctk.CTkComboBox(card, values=["—"], width=200)
+        box.set("—")
+        box.pack(anchor="w", padx=16)
+        ctk.CTkButton(card, text=t("loaders.install", self.app.lang), height=32,
+                      command=action).pack(anchor="w", padx=16, pady=(10, 16))
+        return box
+
+    def _mc(self) -> str:
+        return self.mc_box.get().strip()
+
+    def _scan(self) -> None:
+        if self._mc():
+            self.app.load_loader_versions(self._mc())
+
+    def set_versions(self, fabric, quilt, forge, neo) -> None:
+        for box, values in (
+            (self.fabric_box, fabric), (self.quilt_box, quilt),
+            (self.forge_box, [forge] if forge else []), (self.neo_box, [neo] if neo else []),
+        ):
+            options = list(values) or ["—"]
+            box.configure(values=options)
+            box.set(options[0])
+
+    def on_show(self) -> None:
+        releases = [vid for vid, kind, _ in self.app._versions if kind == "release"]
+        if releases:
+            self.mc_box.configure(values=releases)
+        if not self.fabric_box.get() or self.fabric_box.get() == "—":
+            self._scan()
+        self.refresh()
+
+    def refresh(self) -> None:
+        pass
+
+
 class AboutPage(Page):
     def build(self) -> None:
         c = self.app.c
-        self.heading("Hakkında", "SCommunity Client")
+        self.heading("Hakkında", t("about.subtitle", self.app.lang), "about.title", "about.subtitle")
         card = ctk.CTkFrame(self, corner_radius=16, fg_color=c["card"], border_width=1,
                             border_color=c["border"])
         card.pack(fill="x", padx=30, pady=(22, 10))

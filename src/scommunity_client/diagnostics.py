@@ -5,7 +5,7 @@ from __future__ import annotations
 import platform
 import sys
 
-from .config import Paths, Settings
+from .config import APP_VERSION, Paths, Settings
 from .installer import Installer
 from .launcher import find_java, java_major
 from .mods import ModManager
@@ -13,7 +13,7 @@ from .mods import ModManager
 
 def collect(paths: Paths, settings: Settings) -> list[tuple[str, str]]:
     rows: list[tuple[str, str]] = [
-        ("Uygulama", f"SCommunity Client {settings.version_type}"),
+        ("Uygulama", f"SCommunity Client v{APP_VERSION}"),
         ("Python", sys.version.split()[0]),
         ("Platform", platform.platform()),
         ("Veri dizini", str(paths.root)),

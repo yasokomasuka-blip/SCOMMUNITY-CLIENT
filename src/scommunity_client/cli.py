@@ -8,7 +8,9 @@ import sys
 from . import __version__
 from .auth import AuthError, AuthManager
 from .config import Paths, default_home, load_settings
+from .diagnostics import collect as collect_diagnostics
 from .installer import InstallError, Installer
+from .integrity import check as check_integrity
 from .launcher import LaunchError, build_command, launch, redact
 from .metadata import load_manifest
 
@@ -27,6 +29,8 @@ def _print_code(user_code: str, verification_uri: str) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(prog="scommunity-client")
     parser.add_argument("--version", action="version", version=f"SCommunity Client {__version__}")
     sub = parser.add_subparsers(dest="command")
@@ -35,6 +39,7 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("login", help="Microsoft hesabıyla giriş yap")
     sub.add_parser("logout", help="kayıtlı oturumu sil")
     sub.add_parser("versions", help="kullanılabilir sürümleri listele")
+    sub.add_parser("diagnose", help="ortam ve bütünlük raporu")
 
     install_parser = sub.add_parser("install", help="bir sürümü kur")
     install_parser.add_argument("version")
@@ -64,6 +69,13 @@ def main(argv: list[str] | None = None) -> int:
             for version_id in manifest.ids(include_snapshots=True):
                 print(f"  {version_id}")
             return 0
+
+        if command == "diagnose":
+            for key, value in collect_diagnostics(paths, settings):
+                print(f"  {key}: {value}")
+            problems = check_integrity(paths)
+            print("Sorunlar:", ", ".join(problems) if problems else "Yok")
+            return 1 if problems else 0
 
         if command == "login":
             auth = AuthManager(paths, settings.resolved_client_id())

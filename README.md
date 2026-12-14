@@ -2,9 +2,15 @@
 
 Kendi yazılmış, modern arayüzlü bir **Minecraft Java Edition launcher**'ı. Oyunun kendisini veya Mojang kaynak kodunu içermez; resmi Mojang/Microsoft servislerinden sürüm meta verilerini indirir, gerekli dosyaları kurar ve oyunu Microsoft hesabınla başlatır.
 
-**Sürüm: 0.5.0** · [Değişim kaydı](CHANGELOG.md) · Kademeli olarak v1.0'a geliştirilecek.
+**Sürüm: 0.6.0** · [Değişim kaydı](CHANGELOG.md) · Kademeli geliştirme planı izleniyor.
 
 > Bu proje Mojang Studios veya Microsoft ile bağlantılı değildir. "Minecraft" ve ilgili markalar Mojang Studios'un mülkiyetindedir. Oynayabilmek için geçerli bir Minecraft Java Edition hesabına, Microsoft Client ID'sine ve Java kurulumuna ihtiyacın vardır.
+
+## 0.6.0'daki yenilikler
+
+- **Fabric / Forge / NeoForge / Quilt** profil kurulumu ve sürüm tarama.
+- **Yükleyiciler** sayfası ve mod indirme kaynakları (Modrinth, CurseForge, Fabric, Forge).
+- Çevrimdışı mod, TR/EN dil, `diagnose` komutu, kritik kurulum hatası düzeltildi.
 
 ## 0.5.0'daki yenilikler
 
@@ -78,12 +84,13 @@ python main.py login                    # Microsoft girişi
 python main.py install 1.21.4           # sürümü kur
 python main.py launch 1.21.4            # kur (gerekirse) ve başlat
 python main.py logout                   # oturumu sil
-python main.py --version                # 0.5.0
+python main.py diagnose                 # ortam ve bütünlük raporu
+python main.py --version                # 0.6.0
 ```
 
 Exe aynı komutları destekler: `bin\SCommunityClient.exe --version`.
 
-Java gereksinimi sürüme göre değişir (1.18+ → Java 17, yeni sürümler → Java 21+). Launcher eksik Java'yı algılayıp bildirir. Kimlik doğrulama Microsoft akışı olduğu için **1.13+** sürümler desteklenir.
+Java gereksinimi sürüme göre değişir (1.18+ → Java 17, yeni sürümler → Java 21+). Launcher eksik Java'yı algılayıp bildirir. Kimlik doğrulama Microsoft akışı olduğu için **1.13+** sürümler desteklenir. Hesap sayfasındaki **Çevrimdışı Mod** yalnızca tek oyunculu/çevrimdışı sunucular içindir; resmi sunucular bu oturumu kabul etmez.
 
 ## Exe derleme
 
@@ -103,7 +110,7 @@ tools/make_icon.py              simge üretici
 src/scommunity_client/
   config.py   http.py   rules.py   auth.py
   metadata.py   installer.py   launcher.py   cli.py   mods.py   updater.py
-  accounts.py   backup.py   diagnostics.py
+  accounts.py   backup.py   diagnostics.py   integrity.py   i18n.py   loaders.py
   ui/
     app.py       ana pencere, gezinme, iş kuyruğu
     theme.py     renk paleti ve yazı tipleri
@@ -119,7 +126,15 @@ Kademeli ilerleme planı (bkz. [CHANGELOG.md](CHANGELOG.md)):
 - **0.3.0** — mod yönetimi, sürüm kaldırma, güncelleme kontrolü ✅
 - **0.4.0** — çoklu hesap, ayar yedekleme, tanılama paneli ✅
 - **0.5.0** — kısayollar, log filtresi, erişilebilirlik ayarları ✅
-- **1.0.0** — kararlı sürüm
+- **0.6.0** — Fabric, Forge, NeoForge, Quilt ✅
+- **0.7.0** — Modrinth ve CurseForge entegrasyonu
+- **0.8.0** — Shader ve Resource Pack yöneticisi
+- **0.9.0** — Java yöneticisi ve optimizasyon
+- **0.10.0** — Plugin sistemi ve gelişmiş indirme yöneticisi
+- **0.11.0** — Crash analiz ve sistem tanılama
+- **0.12.0** — SCommunity entegrasyonu
+- **0.13.0** — Gelişmiş tema ve kişiselleştirme
+- **1.0.0** — kararlı sürüm (sonrasında durulacak)
 
 ## Lisans
 

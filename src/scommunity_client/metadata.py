@@ -57,8 +57,30 @@ def load_manifest(paths: Paths, max_age: float = 86400) -> VersionManifest:
     return VersionManifest(data)
 
 
+def merge_versions(parent: dict, child: dict) -> dict:
+    """`inheritsFrom` kullanan Forge/Fabric profillerini ana sürümle birleştirir."""
+    merged = dict(parent)
+    merged.update({key: value for key, value in child.items() if key not in ("libraries", "arguments")})
+    merged["id"] = child.get("id", parent.get("id", ""))
+    merged["libraries"] = list(parent.get("libraries", [])) + list(child.get("libraries", []))
+    parent_args = parent.get("arguments") or {}
+    child_args = child.get("arguments") or {}
+    merged["arguments"] = {
+        key: list(parent_args.get(key, [])) + list(child_args.get(key, []))
+        for key in ("jvm", "game")
+    }
+    return merged
+
+
 def load_version(paths: Paths, info: VersionInfo) -> dict:
-    return fetch_json_cached(info.url, paths.version_json(info.id), sha1=info.sha1)
+    data = fetch_json_cached(info.url, paths.version_json(info.id), sha1=info.sha1)
+    parent_id = data.get("inheritsFrom")
+    if parent_id:
+        manifest = load_manifest(paths)
+        parent_info = manifest.find(parent_id)
+        if parent_info:
+            data = merge_versions(load_version(paths, parent_info), data)
+    return data
 
 
 def load_asset_index(paths: Paths, version_meta: dict) -> dict:

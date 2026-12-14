@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import time
@@ -40,6 +41,7 @@ class MinecraftProfile:
     access_token: str
     xuid: str = ""
     expires_at: float = 0.0
+    offline: bool = False
 
     @property
     def valid(self) -> bool:
@@ -72,6 +74,25 @@ class Session:
 
     def clear(self, path: Path) -> None:
         path.unlink(missing_ok=True)
+
+
+def offline_profile(name: str) -> MinecraftProfile:
+    """Microsoft olmadan, yalnızca çevrimdışı/tek oyunculu için profil üretir.
+
+    Resmi sunucular bu oturumu kabul etmez; token boştur.
+    """
+    clean = name.strip() or "Player"
+    digest = bytearray(hashlib.md5(f"OfflinePlayer:{clean}".encode("utf-8")).digest()[:16])
+    digest[6] = (digest[6] & 0x0F) | 0x30
+    digest[8] = (digest[8] & 0x3F) | 0x80
+    return MinecraftProfile(
+        name=clean,
+        uuid=str(uuid.UUID(bytes=bytes(digest))),
+        access_token="",
+        xuid="0",
+        expires_at=float("inf"),
+        offline=True,
+    )
 
 
 class AuthManager:
@@ -193,7 +214,10 @@ class AuthManager:
         return profile
 
     def ensure_profile(self, on_code: _CODE_HINT | None = None) -> MinecraftProfile:
-        profile = self.current() or self.refresh()
+        profile = self.current()
+        if profile and profile.offline:
+            return profile
+        profile = profile or self.refresh()
         if profile:
             return profile
         return self.login(on_code)

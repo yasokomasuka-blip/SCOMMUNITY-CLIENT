@@ -40,7 +40,7 @@ def request(
     data: bytes | None = None
     request_headers = dict(headers or {})
     request_headers.setdefault("Accept", "application/json")
-    request_headers.setdefault("User-Agent", "SCommunityClient/0.5")
+    request_headers.setdefault("User-Agent", "SCommunityClient/0.6")
 
     if form is not None:
         data = urllib.parse.urlencode(form).encode("utf-8")
@@ -63,8 +63,6 @@ def request(
         result = json.loads(payload)
     except ValueError as exc:
         raise HttpError(200, "Geçersiz JSON yanıtı", url) from exc
-    if not isinstance(result, dict):
-        raise HttpError(200, "Beklenmeyen JSON yanıt biçimi", url)
     return result
 
 
@@ -118,7 +116,7 @@ def download(
     for attempt in range(3):
         try:
             req = urllib.request.Request(
-                url, headers={"User-Agent": "SCommunityClient/0.5"}
+                url, headers={"User-Agent": "SCommunityClient/0.6"}
             )
             with urllib.request.urlopen(req, timeout=timeout) as response:
                 total = int(response.headers.get("Content-Length") or 0)

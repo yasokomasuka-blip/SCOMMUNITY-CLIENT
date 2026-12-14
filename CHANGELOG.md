@@ -2,6 +2,19 @@
 
 Tüm sürümler kademeli olarak yayınlanır. En yenisi en üstte.
 
+## [0.6.0] — 2026-12-14
+
+### Eklendi
+- **Mod yükleyicileri:** Fabric, Forge, NeoForge ve Quilt profil kurulumu (resmi API/maven).
+- **Yükleyiciler** sayfası: sürüme göre loader sürümlerini tarama, kurulum ve mod indirme kaynakları.
+- `inheritsFrom` desteği (Forge/NeoForge alt sürümleri), özel sürüm kurulum altyapısı.
+- Çevrimdışı mod, TR/EN dil desteği, `diagnose` CLI komutu, bütünlük kontrolü.
+- Bildirim animasyonu, arayüz ölçekleme.
+
+### Düzeltildi
+- **Kritik hata:** "Kur / Güncelle" düğmesindeki `App.install(done=...)` parametre uyuşmazlığı.
+- Gizli sayfaların gereksiz yenilenmesi ve ilerleme bildirimi yoğunluğu azaltıldı.
+
 ## [0.5.0] — 2026-12-14
 
 ### Eklendi

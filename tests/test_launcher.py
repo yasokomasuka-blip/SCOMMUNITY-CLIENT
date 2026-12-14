@@ -8,7 +8,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from scommunity_client.auth import MinecraftProfile  # noqa: E402
+from scommunity_client.auth import MinecraftProfile, offline_profile  # noqa: E402
+from scommunity_client.i18n import t  # noqa: E402
 from scommunity_client.config import Paths, Settings  # noqa: E402
 from scommunity_client.launcher import build_command, redact, substitute  # noqa: E402
 from scommunity_client.rules import matches  # noqa: E402
@@ -93,6 +94,20 @@ class ArgTests(unittest.TestCase):
                 redact(command, "secret-token").count("***"),
                 command.count("secret-token"),
             )
+
+
+class OfflineAndI18nTests(unittest.TestCase):
+    def test_offline_profile_is_deterministic(self):
+        first = offline_profile("Steve")
+        second = offline_profile("Steve")
+        self.assertEqual(first.uuid, second.uuid)
+        self.assertEqual(first.access_token, "")
+        self.assertTrue(first.offline)
+
+    def test_translation_fallback(self):
+        self.assertEqual(t("nav.versions", "tr"), "Sürümler")
+        self.assertEqual(t("nav.versions", "en"), "Versions")
+        self.assertEqual(t("bilinmeyen.anahtar", "en"), "bilinmeyen.anahtar")
 
 
 if __name__ == "__main__":

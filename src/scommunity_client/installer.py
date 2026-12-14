@@ -100,6 +100,23 @@ class Installer:
         )
         return version_meta
 
+    def install_custom(
+        self, version_id: str, version_meta: dict, on_progress: Progress | None = None
+    ) -> dict:
+        """Forge/Fabric gibi özel sürümlerin kütüphane ve varlıklarını kurar."""
+        self.paths.ensure()
+        libraries = self._library_tasks(version_meta)
+        self._run_tasks(libraries, "kütüphaneler", on_progress)
+        asset_index = load_asset_index(self.paths, version_meta)
+        assets = self._asset_tasks(asset_index)
+        self._run_tasks(assets, "varlıklar", on_progress)
+        self._extract_natives([t for t in libraries if t.extract is not None], version_id, on_progress)
+        self.paths.installed_file(version_id).write_text(
+            json.dumps({"id": version_id, "installed_at": time.strftime("%Y-%m-%dT%H:%M:%S"), "loader": True}),
+            encoding="utf-8",
+        )
+        return version_meta
+
     def _library_tasks(self, version_meta: dict) -> list[DownloadTask]:
         tasks: dict[Path, DownloadTask] = {}
         for library in version_meta.get("libraries", []):
@@ -119,9 +136,22 @@ class Installer:
                     extract = {}
             else:
                 artifact = (library.get("downloads") or {}).get("artifact")
-                if not artifact:
+                if artifact:
+                    extract = None
+                elif library.get("name") and library.get("url"):
+                    # Fabric/Forge meta verileri bazen downloads alanı vermez.
+                    path = self._maven_path(library, {})
+                    dest = self.paths.libraries_dir / path
+                    tasks[dest] = DownloadTask(
+                        url=library["url"].rstrip("/") + "/" + path,
+                        dest=dest,
+                        sha1=library.get("sha1"),
+                        size=library.get("size"),
+                        extract=None,
+                    )
                     continue
-                extract = None
+                else:
+                    continue
 
             path = artifact.get("path") or self._maven_path(library, artifact)
             dest = self.paths.libraries_dir / path

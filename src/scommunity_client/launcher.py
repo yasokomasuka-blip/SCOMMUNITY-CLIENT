@@ -103,7 +103,7 @@ def build_command(
         "auth_access_token": profile.access_token,
         "auth_xuid": profile.xuid or "0",
         "clientid": client_id,
-        "user_type": "msa",
+        "user_type": "mojang" if profile.offline else "msa",
         "version_type": settings.version_type or version_meta.get("type", "release"),
         "resolution_width": str(settings.width),
         "resolution_height": str(settings.height),
