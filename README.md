@@ -2,9 +2,14 @@
 
 Kendi yazılmış, modern arayüzlü bir **Minecraft Java Edition launcher**'ı. Oyunun kendisini veya Mojang kaynak kodunu içermez; resmi Mojang/Microsoft servislerinden sürüm meta verilerini indirir, gerekli dosyaları kurar ve oyunu Microsoft hesabınla başlatır.
 
-**Sürüm: 0.2.0** · [Değişim kaydı](CHANGELOG.md) · Kademeli olarak v1.0'a geliştirilecek.
+**Sürüm: 0.3.0** · [Değişim kaydı](CHANGELOG.md) · Kademeli olarak v1.0'a geliştirilecek.
 
 > Bu proje Mojang Studios veya Microsoft ile bağlantılı değildir. "Minecraft" ve ilgili markalar Mojang Studios'un mülkiyetindedir. Oynayabilmek için geçerli bir Minecraft Java Edition hesabına, Microsoft Client ID'sine ve Java kurulumuna ihtiyacın vardır.
+
+## 0.3.0'daki yenilikler
+
+- **Mod yönetimi**: `.jar` mod ekleme, aç/kapat, silme, mods klasörü kısayolu.
+- Kurulu sürümleri **kaldırma** ve GitHub releases'tan **otomatik güncelleme kontrolü**.
 
 ## 0.2.0'daki yenilikler
 
@@ -61,7 +66,7 @@ python main.py login                    # Microsoft girişi
 python main.py install 1.21.4           # sürümü kur
 python main.py launch 1.21.4            # kur (gerekirse) ve başlat
 python main.py logout                   # oturumu sil
-python main.py --version                # 0.2.0
+python main.py --version                # 0.3.0
 ```
 
 Exe aynı komutları destekler: `bin\SCommunityClient.exe --version`.
@@ -85,7 +90,7 @@ assets/                         uygulama simgesi
 tools/make_icon.py              simge üretici
 src/scommunity_client/
   config.py   http.py   rules.py   auth.py
-  metadata.py   installer.py   launcher.py   cli.py
+  metadata.py   installer.py   launcher.py   cli.py   mods.py   updater.py
   ui/
     app.py       ana pencere, gezinme, iş kuyruğu
     theme.py     renk paleti ve yazı tipleri
@@ -98,7 +103,7 @@ tests/                          birim testler
 Kademeli ilerleme planı (bkz. [CHANGELOG.md](CHANGELOG.md)):
 
 - **0.2.0** — yeni arayüz, exe, temel altyapı ✅
-- **0.3.0** — profil/mod desteği, çoklu sürüm yönetimi, otomatik güncelleme kontrolü
+- **0.3.0** — mod yönetimi, sürüm kaldırma, güncelleme kontrolü ✅
 - **0.4.0** — çoklu hesap, oyun ayarları yedekleme, gelişmiş tanılama
 - **0.5.0** — yerelleştirme, erişilebilirlik, performans iyileştirmeleri
 - **1.0.0** — kararlı sürüm

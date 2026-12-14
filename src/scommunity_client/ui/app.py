@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-import os
 import queue
+import shutil
 import threading
 import time
 import webbrowser
@@ -17,12 +17,15 @@ from ..config import APP_VERSION, Paths, default_home, load_settings, save_setti
 from ..installer import Installer
 from ..launcher import build_command, launch, redact
 from ..metadata import load_manifest, load_version
+from ..mods import ModManager
+from ..updater import check_latest
 from . import theme
-from .pages import AboutPage, AccountPage, DashboardPage, SettingsPage, VersionsPage
+from .pages import AboutPage, AccountPage, DashboardPage, ModsPage, SettingsPage, VersionsPage
 
 NAV = [
     ("dashboard", "Genel Bakış"),
     ("versions", "Sürümler"),
+    ("mods", "Modlar"),
     ("account", "Hesap"),
     ("settings", "Ayarlar"),
     ("about", "Hakkında"),
@@ -120,6 +123,7 @@ class App(ctk.CTk):
         self.pages = {
             "dashboard": DashboardPage(main, self),
             "versions": VersionsPage(main, self),
+            "mods": ModsPage(main, self),
             "account": AccountPage(main, self),
             "settings": SettingsPage(main, self),
             "about": AboutPage(main, self),
@@ -218,6 +222,10 @@ class App(ctk.CTk):
             (version.id, version.type, version.release_time) for version in self._manifest.versions
         ]
         self.log(f"Sürüm listesi yüklendi: {len(self._versions)} sürüm", "success")
+        newer, tag, url = check_latest(APP_VERSION)
+        if newer:
+            self.log(f"Yeni sürüm mevcut: {tag} — {url}", "warning")
+            self._post(lambda: self.toast(f"Yeni sürüm yayınlandı: {tag}", "info"))
 
     def auth(self) -> AuthManager:
         return AuthManager(self.paths, self.settings.resolved_client_id())
@@ -315,6 +323,18 @@ class App(ctk.CTk):
             return version
 
         self._run_task(task, done=on_done)
+
+    def uninstall(self, version: str) -> None:
+        folder = self.paths.version_dir(version)
+        if folder.exists():
+            shutil.rmtree(folder, ignore_errors=True)
+        self.log(f"{version} kaldırıldı.", "warning")
+        self.toast(f"{version} kaldırıldı.", "info")
+        for page in self.pages.values():
+            page.refresh()
+
+    def mod_manager(self) -> ModManager:
+        return ModManager(self.paths.game_dir)
 
     def play(self, version: str) -> None:
         if self._game_running:

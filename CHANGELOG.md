@@ -2,6 +2,14 @@
 
 Tüm sürümler kademeli olarak yayınlanır. En yenisi en üstte.
 
+## [0.3.0] — 2026-12-14
+
+### Eklendi
+- **Modlar** sayfası: `.jar` mod ekleme, açma/kapatma (`.disabled`), silme ve klasör kısayolu.
+- Sürümler sayfasına kurulu sürümü **kaldırma** düğmesi ve onay penceresi.
+- Başlatmada GitHub releases üzerinden **otomatik güncelleme kontrolü** ve bildirim.
+- `mods.py` ve `updater.py` modülleri.
+
 ## [0.2.0] — 2026-12-14
 
 ### Eklendi

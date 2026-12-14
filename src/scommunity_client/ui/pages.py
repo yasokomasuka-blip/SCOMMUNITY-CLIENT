@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import webbrowser
+from tkinter import filedialog, messagebox
 from typing import TYPE_CHECKING
 
 import customtkinter as ctk
@@ -274,16 +275,93 @@ class VersionsPage(Page):
             ctk.CTkLabel(row, text=(date or "")[:10], font=theme.font(10),
                          text_color=c["muted"]).pack(side="left")
             installed = Installer(self.app.paths).is_installed(vid)
-            ctk.CTkButton(
-                row,
-                text="Kurulu" if installed else "Kur",
-                width=80,
-                height=28,
-                fg_color=c["success"] if installed else c["accent"],
-                state="disabled" if installed else "normal",
-                command=lambda version=vid: self.app.install(version, done=lambda _: self._populate()),
-            ).pack(side="right", padx=12)
+            if installed:
+                ctk.CTkButton(
+                    row, text="Kaldır", width=80, height=28, fg_color=c["danger"],
+                    command=lambda version=vid: self._confirm_uninstall(version),
+                ).pack(side="right", padx=12)
+            else:
+                ctk.CTkButton(
+                    row, text="Kur", width=80, height=28, fg_color=c["accent"],
+                    command=lambda version=vid: self.app.install(version, done=lambda _: self._populate()),
+                ).pack(side="right", padx=12)
         self.more_btn.configure(state="normal" if len(rows) > self.limit else "disabled")
+
+    def _confirm_uninstall(self, version: str) -> None:
+        if messagebox.askyesno("Kaldır", f"{version} sürümünü kaldırmak istiyor musun?"):
+            self.app.uninstall(version)
+            self._populate()
+
+    def refresh(self) -> None:
+        self._populate()
+
+
+class ModsPage(Page):
+    def build(self) -> None:
+        c = self.app.c
+        self.heading("Modlar", "Oyun klasöründeki .jar modlarını yönet")
+        controls = ctk.CTkFrame(self, fg_color="transparent")
+        controls.pack(fill="x", padx=30, pady=(20, 10))
+        ctk.CTkButton(controls, text="Mod Ekle", command=self._add).pack(side="left")
+        ctk.CTkButton(controls, text="Klasörü Aç", fg_color=c["card_alt"],
+                      command=lambda: self.app.mod_manager().open_folder()).pack(side="left", padx=8)
+        self.count = ctk.CTkLabel(controls, text="", font=theme.font(11), text_color=c["muted"])
+        self.count.pack(side="right")
+        self.scroll = ctk.CTkScrollableFrame(self, corner_radius=12, fg_color=c["card"])
+        self.scroll.pack(fill="both", expand=True, padx=30, pady=(0, 22))
+
+    def _add(self) -> None:
+        path = filedialog.askopenfilename(title="Mod jar'ı seç", filetypes=[("Jar dosyası", "*.jar")])
+        if not path:
+            return
+        try:
+            name = self.app.mod_manager().add(path)
+            self.app.log(f"Mod eklendi: {name}", "success")
+            self.app.toast("Mod eklendi.", "success")
+        except ValueError as exc:
+            self.app.toast(str(exc), "error")
+        self._populate()
+
+    def _populate(self) -> None:
+        for widget in self.scroll.winfo_children():
+            widget.destroy()
+        mods = self.app.mod_manager().list()
+        self.count.configure(text=f"{len(mods)} mod")
+        c = self.app.c
+        if not mods:
+            ctk.CTkLabel(
+                self.scroll,
+                text="Henüz mod yok. 'Mod Ekle' ile .jar dosyası ekleyebilirsin.",
+                font=theme.font(12), text_color=c["muted"],
+            ).pack(pady=40)
+            return
+        for name, enabled in mods:
+            row = ctk.CTkFrame(self.scroll, fg_color=c["card_alt"], corner_radius=10, height=48)
+            row.pack(fill="x", padx=4, pady=3)
+            row.pack_propagate(False)
+            ctk.CTkLabel(row, text=name.replace(".disabled", ""), font=theme.font(12, "bold"),
+                         text_color=c["text"]).pack(side="left", padx=14)
+            ctk.CTkLabel(row, text="AÇIK" if enabled else "KAPALI", font=theme.font(9, "bold"),
+                         text_color=c["success"] if enabled else c["muted"]).pack(side="left", padx=8)
+            ctk.CTkButton(row, text="Kapat" if enabled else "Aç", width=64, height=28,
+                          fg_color=c["accent"], command=lambda n=name, e=enabled: self._toggle(n, e)).pack(
+                side="right", padx=6)
+            ctk.CTkButton(row, text="Sil", width=52, height=28, fg_color=c["danger"],
+                          command=lambda n=name: self._remove(n)).pack(side="right")
+
+    def _toggle(self, name: str, enabled: bool) -> None:
+        try:
+            new_name = self.app.mod_manager().set_enabled(name, not enabled)
+            self.app.log(f"Mod {'açıldı' if not enabled else 'kapatıldı'}: {new_name}", "info")
+        except ValueError as exc:
+            self.app.toast(str(exc), "error")
+        self._populate()
+
+    def _remove(self, name: str) -> None:
+        if messagebox.askyesno("Sil", f"{name} dosyasını silmek istiyor musun?"):
+            self.app.mod_manager().remove(name)
+            self.app.log(f"Mod silindi: {name}", "warning")
+        self._populate()
 
     def refresh(self) -> None:
         self._populate()
