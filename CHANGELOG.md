@@ -2,6 +2,13 @@
 
 Tüm sürümler kademeli olarak yayınlanır. En yenisi en üstte.
 
+## [0.9.0] — 2026-12-14
+
+### Eklendi
+- **Java Yöneticisi**: Java algılama, Adoptium'dan otomatik JDK indirme (8/17/21/25).
+- Oyun başlatılırken sürümün gerektirdiği Java otomatik seçilir/indirilir.
+- JVM performans profili ve tanılamaya CPU/RAM bilgisi.
+
 ## [0.8.0] — 2026-12-14
 
 ### Eklendi

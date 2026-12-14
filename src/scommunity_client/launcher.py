@@ -127,6 +127,13 @@ def build_command(
     ]
     for entry in version_meta.get("arguments", {}).get("jvm", []):
         jvm_args.extend(_arg_parts(entry, variables))
+    if settings.jvm_profile == "performance":
+        jvm_args.extend([
+            "-XX:+UseG1GC",
+            "-XX:+ParallelRefProcEnabled",
+            "-XX:MaxGCPauseMillis=200",
+            "-XX:+UnlockExperimentalVMOptions",
+        ])
     jvm_args.extend(["-cp", os.pathsep.join(classpath)])
 
     main_class = version_meta.get("mainClass", "net.minecraft.client.main.Main")

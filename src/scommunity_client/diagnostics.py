@@ -5,6 +5,8 @@ from __future__ import annotations
 import platform
 import sys
 
+import psutil
+
 from .config import APP_VERSION, Paths, Settings
 from .installer import Installer
 from .launcher import find_java, java_major
@@ -16,6 +18,8 @@ def collect(paths: Paths, settings: Settings) -> list[tuple[str, str]]:
         ("Uygulama", f"SCommunity Client v{APP_VERSION}"),
         ("Python", sys.version.split()[0]),
         ("Platform", platform.platform()),
+        ("CPU", f"{psutil.cpu_count()} çekirdek"),
+        ("RAM", f"{psutil.virtual_memory().total // (1024 ** 3)} GB"),
         ("Veri dizini", str(paths.root)),
         ("Oyun dizini", str(paths.game_dir)),
         ("Client ID", "Ayarlı" if settings.resolved_client_id() else "Eksik"),

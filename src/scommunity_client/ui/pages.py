@@ -12,6 +12,7 @@ from ..config import APP_VERSION, save_settings
 from ..diagnostics import collect as collect_diagnostics
 from ..i18n import t
 from ..installer import Installer
+from ..java_manager import detect_java
 from ..loaders import MOD_SOURCES
 from . import theme
 
@@ -532,6 +533,12 @@ class SettingsPage(Page):
         self.appearance.set(s.appearance if s.appearance in ("Dark", "Light") else "Dark")
         self.appearance.pack(anchor="w")
 
+        ctk.CTkLabel(card, text="JVM profili", font=theme.font(13, "bold"),
+                     text_color=c["text"]).pack(anchor="w", pady=(14, 6))
+        self.jvm_profile = ctk.CTkSegmentedButton(card, values=["default", "performance"])
+        self.jvm_profile.set(s.jvm_profile if s.jvm_profile in ("default", "performance") else "default")
+        self.jvm_profile.pack(anchor="w")
+
         ctk.CTkLabel(card, text="Dil / Language", font=theme.font(13, "bold"),
                      text_color=c["text"]).pack(anchor="w", pady=(16, 6))
         self.language = ctk.CTkSegmentedButton(card, values=["tr", "en"], command=self.app.apply_language)
@@ -630,6 +637,7 @@ class SettingsPage(Page):
         s.java_path = self.java_path.get().strip() or "java"
         s.version_type = self.version_type.get().strip() or "SCommunity"
         s.curseforge_api_key = self.curse_key.get().strip()
+        s.jvm_profile = self.jvm_profile.get()
         s.notifications = bool(self.notifications.get())
         s.language = self.language.get()
         s.ui_scale = round(float(self.scale.get()), 2)
@@ -665,6 +673,36 @@ class DiagnosticsPage(Page):
                          text_color=c["muted"], width=150, anchor="w").pack(side="left", padx=12)
             ctk.CTkLabel(row, text=value, font=theme.mono(11), text_color=c["text"],
                          wraplength=620, justify="left").pack(side="left", fill="x", expand=True)
+
+
+class JavaPage(Page):
+    def build(self) -> None:
+        c = self.app.c
+        self.heading("Java", t("java.subtitle", self.app.lang), "java.title", "java.subtitle")
+        card = ctk.CTkFrame(self, corner_radius=14, fg_color=c["card"])
+        card.pack(fill="x", padx=30, pady=(20, 12))
+        ctk.CTkLabel(card, text="Algılanan Java kurulumları", font=theme.font(13, "bold"),
+                     text_color=c["text"]).pack(anchor="w", padx=16, pady=(14, 6))
+        self.list_frame = ctk.CTkFrame(card, fg_color="transparent")
+        self.list_frame.pack(fill="x", padx=16, pady=(0, 14))
+        ctk.CTkLabel(card, text="Gerekirse otomatik indir (Adoptium)", font=theme.font(12, "bold"),
+                     text_color=c["text"]).pack(anchor="w", padx=16, pady=(6, 6))
+        row = ctk.CTkFrame(card, fg_color="transparent")
+        row.pack(anchor="w", padx=16, pady=(0, 16))
+        for major in (8, 17, 21, 25):
+            ctk.CTkButton(row, text=f"Java {major}", width=90,
+                          command=lambda m=major: self.app.fetch_java(m)).pack(side="left", padx=(0, 8))
+
+    def refresh(self) -> None:
+        for widget in self.list_frame.winfo_children():
+            widget.destroy()
+        c = self.app.c
+        for path, major in detect_java():
+            ctk.CTkLabel(self.list_frame, text=f"Java {major}  ·  {path}", font=theme.mono(10),
+                         text_color=c["muted"]).pack(anchor="w", pady=2)
+        if not hasattr(self, "_rows") or not self.list_frame.winfo_children():
+            ctk.CTkLabel(self.list_frame, text="Java bulunamadı.", font=theme.font(11),
+                         text_color=c["muted"]).pack(anchor="w", pady=4)
 
 
 class PacksPage(Page):

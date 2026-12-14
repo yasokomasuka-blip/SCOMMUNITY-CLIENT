@@ -5,6 +5,7 @@ from __future__ import annotations
 import queue
 import shutil
 import sys
+from dataclasses import replace
 import threading
 import time
 import webbrowser
@@ -21,6 +22,7 @@ from ..config import APP_VERSION, Paths, default_home, load_settings, save_setti
 from ..i18n import t
 from ..installer import Installer
 from ..integrity import check as check_integrity
+from ..java_manager import detect_java, download_java, ensure_java
 from ..launcher import build_command, launch, redact
 from ..loaders import (
     MOD_SOURCES,
@@ -45,6 +47,7 @@ from .pages import (
     DashboardPage,
     DiagnosticsPage,
     DiscoverPage,
+    JavaPage,
     LoadersPage,
     ModsPage,
     PacksPage,
@@ -66,6 +69,7 @@ NAV = [
     ("mods", "nav.mods"),
     ("discover", "nav.discover"),
     ("packs", "nav.packs"),
+    ("java", "nav.java"),
     ("account", "nav.account"),
     ("settings", "nav.settings"),
     ("diagnostics", "nav.diagnostics"),
@@ -128,7 +132,7 @@ class App(ctk.CTk):
         sidebar = ctk.CTkFrame(self, width=232, corner_radius=0, fg_color=self.c["sidebar"])
         sidebar.grid(row=0, column=0, sticky="nsw")
         sidebar.grid_propagate(False)
-        sidebar.grid_rowconfigure(12, weight=1)
+        sidebar.grid_rowconfigure(13, weight=1)
 
         brand = ctk.CTkFrame(sidebar, fg_color="transparent")
         brand.grid(row=0, column=0, sticky="ew", padx=20, pady=(26, 22))
@@ -173,7 +177,7 @@ class App(ctk.CTk):
             font=theme.font(10),
             text_color=self.c["muted"],
             justify="left",
-        ).grid(row=12, column=0, sticky="sw", padx=22, pady=(0, 22))
+        ).grid(row=13, column=0, sticky="sw", padx=22, pady=(0, 22))
 
         main = ctk.CTkFrame(self, corner_radius=0, fg_color=self.c["bg"])
         main.grid(row=0, column=1, sticky="nsew")
@@ -186,6 +190,7 @@ class App(ctk.CTk):
             "mods": ModsPage(main, self),
             "discover": DiscoverPage(main, self),
             "packs": PacksPage(main, self),
+            "java": JavaPage(main, self),
             "account": AccountPage(main, self),
             "settings": SettingsPage(main, self),
             "diagnostics": DiagnosticsPage(main, self),
@@ -553,6 +558,17 @@ class App(ctk.CTk):
     def pack_manager(self) -> PackManager:
         return PackManager(self.paths.game_dir)
 
+    def fetch_java(self, major: int) -> None:
+        def task():
+            path = download_java(self.paths, major, self._progress)
+            self.log(f"Java {major} hazır: {path}", "success")
+            return path
+
+        self._run_task(
+            task,
+            done=lambda path: (self.toast(f"Java {major} indirildi", "success"), self.refresh_visible()),
+        )
+
     def play(self, version: str) -> None:
         if self._game_running:
             self.toast("Oyun zaten açık.", "warning")
@@ -572,11 +588,13 @@ class App(ctk.CTk):
                 if info is None:
                     raise ValueError(f"Sürüm bulunamadı: {version}")
                 meta = load_version(self.paths, info)
+                self._post(lambda: self._status("Java kontrol ediliyor..."))
+                java_path = ensure_java(self.paths, meta, self.settings.java_path, self._progress)
                 command = build_command(
                     meta,
                     profile,
                     self.paths,
-                    self.settings,
+                    replace(self.settings, java_path=java_path),
                     client_id=self.settings.resolved_client_id(),
                 )
                 self._post(lambda: self.log(" ".join(redact(command, profile.access_token)), "debug"))
